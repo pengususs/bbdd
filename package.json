@@ -1,0 +1,11 @@
+{
+  "name": "waddle-and-toss",
+  "version": "1.0.0",
+  "description": "A cozy duo penguin co-op platformer with local and online multiplayer.",
+  "scripts": {
+    "start": "node server/server.js"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  }
+}
