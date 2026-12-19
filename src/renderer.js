@@ -87,36 +87,63 @@ window.Waddle = window.Waddle || {};
       const midX = (p0.x + p0.w / 2 + p1.x + p1.w / 2) * 0.5;
       const midY = (p0.y + p0.h / 2 + p1.y + p1.h / 2) * 0.5;
 
-      const spanX = Math.abs(p0.x - p1.x) + 460;
-      const spanY = Math.abs(p0.y - p1.y) + 320;
-      const zoomX = W.VIEW_W / spanX;
-      const zoomY = W.VIEW_H / spanY;
-      const minZoom = Math.max(0.56, Math.min(W.VIEW_W / engine.worldW, W.VIEW_H / engine.worldH));
-      const targetZoom = clamp(Math.min(1, zoomX, zoomY), minZoom, 1);
+      // Keep a rock-steady 1.0x zoom during normal co-op movement & jumping.
+      // Only zoom out if the two penguins split far apart (beyond a wide deadzone).
+      const distX = Math.abs(p0.x - p1.x);
+      const distY = Math.abs(p0.y - p1.y);
+      const padX = 280;
+      const padY = 210;
 
-      const viewWorldW = W.VIEW_W / targetZoom;
-      const viewWorldH = W.VIEW_H / targetZoom;
-
-      let targetX = midX - viewWorldW * 0.5;
-      let targetY = midY - viewWorldH * 0.52;
-
-      if (engine.worldW <= viewWorldW) targetX = (engine.worldW - viewWorldW) * 0.5;
-      else targetX = clamp(targetX, 0, engine.worldW - viewWorldW);
-
-      if (engine.worldH <= viewWorldH) targetY = (engine.worldH - viewWorldH) * 0.5;
-      else targetY = clamp(targetY, 0, engine.worldH - viewWorldH);
+      const needZoomX = distX + padX > W.VIEW_W ? W.VIEW_W / (distX + padX) : 1;
+      const needZoomY = distY + padY > W.VIEW_H ? W.VIEW_H / (distY + padY) : 1;
+      const minZoom = Math.max(0.62, Math.min(W.VIEW_W / engine.worldW, W.VIEW_H / engine.worldH));
+      const rawTargetZoom = clamp(Math.min(1, needZoomX, needZoomY), minZoom, 1);
 
       if (!this.cam.initialized || this.lastLevelIndex !== engine.levelIndex) {
-        this.cam.x = targetX;
-        this.cam.y = targetY;
-        this.cam.zoom = targetZoom;
+        this.cam.zoom = rawTargetZoom;
+        const viewWorldW = W.VIEW_W / this.cam.zoom;
+        const viewWorldH = W.VIEW_H / this.cam.zoom;
+        this.cam.x =
+          engine.worldW <= viewWorldW
+            ? (engine.worldW - viewWorldW) * 0.5
+            : clamp(midX - viewWorldW * 0.5, 0, engine.worldW - viewWorldW);
+        this.cam.y =
+          engine.worldH <= viewWorldH
+            ? (engine.worldH - viewWorldH) * 0.5
+            : clamp(midY - viewWorldH * 0.52, 0, engine.worldH - viewWorldH);
         this.cam.initialized = true;
         this.lastLevelIndex = engine.levelIndex;
-      } else {
-        this.cam.x += (targetX - this.cam.x) * 0.1;
-        this.cam.y += (targetY - this.cam.y) * 0.1;
-        this.cam.zoom += (targetZoom - this.cam.zoom) * 0.08;
+        return;
       }
+
+      // Hysteresis deadband: ignore tiny zoom fluctuations so the camera never pulses
+      const zoomDiff = rawTargetZoom - this.cam.zoom;
+      if (zoomDiff < -0.025) {
+        // Zooming out smoothly when players split far apart
+        this.cam.zoom += zoomDiff * 0.045;
+      } else if (zoomDiff > 0.06 || (rawTargetZoom === 1 && zoomDiff > 0.015)) {
+        // Zooming back in gently once players are clearly closer together
+        this.cam.zoom += zoomDiff * 0.025;
+      }
+      if (Math.abs(1 - this.cam.zoom) < 0.005 && rawTargetZoom === 1) {
+        this.cam.zoom = 1;
+      }
+
+      const viewWorldW = W.VIEW_W / this.cam.zoom;
+      const viewWorldH = W.VIEW_H / this.cam.zoom;
+
+      const targetX =
+        engine.worldW <= viewWorldW
+          ? (engine.worldW - viewWorldW) * 0.5
+          : clamp(midX - viewWorldW * 0.5, 0, engine.worldW - viewWorldW);
+
+      const targetY =
+        engine.worldH <= viewWorldH
+          ? (engine.worldH - viewWorldH) * 0.5
+          : clamp(midY - viewWorldH * 0.52, 0, engine.worldH - viewWorldH);
+
+      this.cam.x += (targetX - this.cam.x) * 0.075;
+      this.cam.y += (targetY - this.cam.y) * 0.075;
     }
 
     render(engine) {
@@ -781,7 +808,7 @@ window.Waddle = window.Waddle || {};
         ctx.fillText(p.emote, cx, by - 1);
       } else if (p.carriedBy === -1) {
         const tagY = p.y - 14;
-        roundRectPath(ctx, cx - 12, tagY - 7, 24, 14, 7);
+        roundRectPath(ctx, cx - 14, tagY - 7, 28, 14, 7);
         ctx.fillStyle = style.badgeColor;
         ctx.fill();
         ctx.strokeStyle = PAL.stickerWhite;

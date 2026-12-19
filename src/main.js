@@ -62,7 +62,7 @@ window.Waddle = window.Waddle || {};
       roomBadgeEl.classList.add('hidden');
     } else {
       roomBadgeEl.classList.remove('hidden');
-      const roleLabel = net.mode === 'host' ? 'Host (Pingu)' : 'Guest (Pip)';
+      const roleLabel = net.mode === 'host' ? 'Host (Dee)' : 'Guest (Doo)';
       roomBadgeEl.textContent = `Room ${net.roomCode} · ${roleLabel}`;
     }
   }

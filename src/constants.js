@@ -65,21 +65,21 @@ window.Waddle = window.Waddle || {};
   W.PENGUINS = [
     {
       id: 0,
-      name: 'Pingu',
+      name: 'Dee',
       body: '#333438',       // Classic charcoal-black from user's art
       bodyShade: '#25262A',
       face: '#FFFFFF',
       badgeColor: '#FF2D46', // Signature red heart accent
-      label: 'P1',
+      label: 'Dee',
     },
     {
       id: 1,
-      name: 'Pip',
+      name: 'Doo',
       body: '#6E7484',       // Soft baby-penguin slate grey (contrasts cleanly with P1)
       bodyShade: '#585D6B',
       face: '#FFFFFF',
       badgeColor: '#4FD1C5', // Crisp glacier-teal accent
-      label: 'P2',
+      label: 'Doo',
     },
   ];
 
