@@ -79,9 +79,22 @@ window.Waddle = window.Waddle || {};
         case 'crumble':
           this.tone(190, 85, 0.14, 'square', 0.07);
           break;
+        case 'flap':
+          this.tone(240, 340, 0.06, 'sine', 0.06);
+          break;
+        case 'portal':
+          this.tone(320, 880, 0.16, 'sine', 0.13);
+          this.tone(640, 1180, 0.14, 'triangle', 0.09, 0.04);
+          break;
         case 'emote':
           this.tone(587, 784, 0.09, 'sine', 0.1);
           this.tone(784, 988, 0.1, 'sine', 0.09, 0.06);
+          break;
+        case 'secret':
+          this.tone(523, 523, 0.08, 'sine', 0.12, 0);
+          this.tone(659, 659, 0.08, 'sine', 0.12, 0.07);
+          this.tone(784, 784, 0.09, 'sine', 0.13, 0.14);
+          this.tone(1046, 1175, 0.22, 'triangle', 0.14, 0.21);
           break;
         case 'win':
           this.tone(523, 523, 0.12, 'triangle', 0.15, 0);

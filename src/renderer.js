@@ -174,6 +174,15 @@ window.Waddle = window.Waddle || {};
       // Solid platforms
       for (const s of lvl.solids) this.drawPlatform(ctx, s);
 
+      // Slopes (toboggan ramps!)
+      for (const sl of engine.slopes) this.drawSlope(ctx, sl);
+
+      // Catapult Seesaws
+      for (const sw of engine.seesaws) this.drawSeesaw(ctx, sw);
+
+      // Linked Portals
+      for (const pt of engine.portals) this.drawPortal(ctx, pt, engine.time);
+
       // Crumbling platforms
       for (const c of engine.crumbles) this.drawCrumble(ctx, c, engine.time);
 
@@ -216,6 +225,11 @@ window.Waddle = window.Waddle || {};
         }
       }
 
+      // Rope Tether (drawn right behind the two penguins!)
+      if (engine.tether) {
+        this.drawTether(ctx, engine);
+      }
+
       // Chibi Sticker Penguins!
       const drawOrder = engine.players[0].carriedBy !== -1 ? [1, 0] : [0, 1];
       for (const idx of drawOrder) {
@@ -252,6 +266,23 @@ window.Waddle = window.Waddle || {};
       // Mini height / progress indicator on vertical levels
       if (engine.worldH > 800) {
         this.drawAltitudeBar(ctx, engine);
+      }
+
+      // Debug Fly Mode banner badge
+      if (engine.debugFly) {
+        ctx.save();
+        roundRectPath(ctx, 14, 14, 248, 30, 12);
+        ctx.fillStyle = 'rgba(255, 209, 92, 0.94)';
+        ctx.fill();
+        ctx.strokeStyle = PAL.ink;
+        ctx.lineWidth = 2.4;
+        ctx.stroke();
+        ctx.fillStyle = PAL.ink;
+        ctx.font = '900 12px Nunito, sans-serif';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('🛠 DEBUG FLY ON — WASD/Arrows · G off', 24, 29);
+        ctx.restore();
       }
 
       if (engine.levelComplete) {
@@ -357,6 +388,31 @@ window.Waddle = window.Waddle || {};
 
     drawPlatform(ctx, s) {
       ctx.save();
+      // Color-Phased Co-op Platform (Dee = 0 Red, Doo = 1 Teal)
+      if (s.owner !== undefined) {
+        const isDee = s.owner === 0;
+        const fill = isDee ? 'rgba(255, 59, 87, 0.34)' : 'rgba(79, 209, 197, 0.34)';
+        const border = isDee ? '#FF3B57' : '#4FD1C5';
+        roundRectPath(ctx, s.x, s.y, s.w, s.h, 10);
+        ctx.fillStyle = fill;
+        ctx.fill();
+        ctx.strokeStyle = PAL.ink;
+        ctx.lineWidth = 4.5;
+        ctx.stroke();
+        ctx.strokeStyle = border;
+        ctx.lineWidth = 2.6;
+        ctx.stroke();
+
+        // Crisp owner label right on the platform
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = '900 11px Nunito, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(isDee ? 'DEE ONLY' : 'DOO ONLY', s.x + s.w / 2, s.y + s.h / 2 + 0.5);
+        ctx.restore();
+        return;
+      }
+
       const isIce = s.style === 'ice';
       const bodyFill = isIce ? '#9AD8FA' : '#4C5368';
       const capFill = isIce ? '#E8F8FF' : '#F2F6FA';
@@ -391,6 +447,182 @@ window.Waddle = window.Waddle || {};
       ctx.strokeStyle = PAL.ink;
       ctx.lineWidth = 3;
       ctx.stroke();
+      ctx.restore();
+    }
+
+    drawSlope(ctx, sl) {
+      ctx.save();
+      const isIce = sl.style === 'ice';
+      const bodyFill = isIce ? '#9AD8FA' : '#4C5368';
+      const capFill = isIce ? '#E8F8FF' : '#F2F6FA';
+
+      const x0 = sl.x;
+      const y0 = sl.dir === 'right' ? sl.y : sl.y + sl.h;
+      const x1 = sl.x + sl.w;
+      const y1 = sl.dir === 'right' ? sl.y + sl.h : sl.y;
+      const bx = sl.dir === 'right' ? sl.x : sl.x + sl.w;
+      const by = sl.y + sl.h;
+
+      // Main ramp triangle
+      ctx.beginPath();
+      ctx.moveTo(x0, y0);
+      ctx.lineTo(x1, y1);
+      ctx.lineTo(bx, by);
+      ctx.closePath();
+      ctx.fillStyle = bodyFill;
+      ctx.fill();
+
+      // Thick icy/snowy top edge along the slope surface
+      ctx.save();
+      ctx.clip();
+      ctx.strokeStyle = capFill;
+      ctx.lineWidth = 14;
+      ctx.beginPath();
+      ctx.moveTo(x0, y0);
+      ctx.lineTo(x1, y1);
+      ctx.stroke();
+
+      // Subtle glossy shine streaks on ice ramps
+      if (isIce) {
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.25)';
+        for (let sx = sl.x + 18; sx < sl.x + sl.w; sx += 44) {
+          ctx.beginPath();
+          ctx.moveTo(sx, sl.y);
+          ctx.lineTo(sx + 14, sl.y);
+          ctx.lineTo(sx, sl.y + sl.h);
+          ctx.lineTo(sx - 14, sl.y + sl.h);
+          ctx.closePath();
+          ctx.fill();
+        }
+      }
+      ctx.restore();
+
+      // Crisp black ink outline
+      ctx.beginPath();
+      ctx.moveTo(x0, y0);
+      ctx.lineTo(x1, y1);
+      ctx.lineTo(bx, by);
+      ctx.closePath();
+      ctx.strokeStyle = PAL.ink;
+      ctx.lineWidth = 3;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    drawSeesaw(ctx, sw) {
+      ctx.save();
+      // Grounded fulcrum pedestal anchored flush onto sw.baseY
+      const baseY = sw.baseY || sw.cy + 46;
+      const baseHalfW = 24;
+      ctx.fillStyle = '#585D6B';
+      ctx.strokeStyle = PAL.ink;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(sw.cx - 10, sw.cy);
+      ctx.lineTo(sw.cx + 10, sw.cy);
+      ctx.lineTo(sw.cx + baseHalfW, baseY);
+      ctx.lineTo(sw.cx - baseHalfW, baseY);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Footplate bolted onto the floor
+      roundRectPath(ctx, sw.cx - baseHalfW - 6, baseY - 8, (baseHalfW + 6) * 2, 8, 4);
+      ctx.fillStyle = '#3E4352';
+      ctx.fill();
+      ctx.stroke();
+
+      // Rotating seesaw plank
+      ctx.translate(sw.cx, sw.cy);
+      ctx.rotate(sw.angle);
+      roundRectPath(ctx, -sw.halfW, -sw.thickness / 2, sw.halfW * 2, sw.thickness, 8);
+      ctx.fillStyle = '#F2C078';
+      ctx.fill();
+      ctx.strokeStyle = PAL.ink;
+      ctx.lineWidth = 2.8;
+      ctx.stroke();
+
+      // Catapult launch stripes + tiny upward chevrons on both ends
+      ctx.fillStyle = '#FF5E7E';
+      roundRectPath(ctx, -sw.halfW + 6, -sw.thickness / 2 + 2, 26, 6, 3);
+      ctx.fill();
+      roundRectPath(ctx, sw.halfW - 32, -sw.thickness / 2 + 2, 26, 6, 3);
+      ctx.fill();
+
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.75)';
+      ctx.lineWidth = 2;
+      [-sw.halfW + 19, sw.halfW - 19].forEach((ax) => {
+        ctx.beginPath();
+        ctx.moveTo(ax - 5, -sw.thickness / 2 - 5);
+        ctx.lineTo(ax, -sw.thickness / 2 - 10);
+        ctx.lineTo(ax + 5, -sw.thickness / 2 - 5);
+        ctx.stroke();
+      });
+
+      // Center pivot bolt
+      ctx.fillStyle = '#FFFFFF';
+      ctx.strokeStyle = PAL.ink;
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.arc(0, 0, 5.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    drawPortal(ctx, pt, time) {
+      ctx.save();
+      const cx = pt.x + pt.w * 0.5;
+      const cy = pt.y + pt.h * 0.5;
+      const rx = Math.max(10, pt.w * 0.52);
+      const ry = Math.max(10, pt.h * 0.52);
+      const pulse = 1 + Math.sin(time * 6) * 0.06;
+
+      ctx.translate(cx, cy);
+      ctx.scale(pulse, pulse);
+
+      // Outer luminous aura
+      ctx.fillStyle = pt.color;
+      ctx.globalAlpha = 0.28;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, rx + 7, ry + 7, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+
+      // White sticker border + ink + swirling portal core
+      ctx.beginPath();
+      ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
+      ctx.strokeStyle = PAL.stickerWhite;
+      ctx.lineWidth = 5;
+      ctx.stroke();
+
+      ctx.fillStyle = '#151824';
+      ctx.fill();
+      ctx.strokeStyle = pt.color;
+      ctx.lineWidth = 4.2;
+      ctx.stroke();
+
+      // Inner swirling ring
+      ctx.beginPath();
+      ctx.ellipse(0, 0, rx * 0.58, ry * 0.58, time * 2, 0, Math.PI * 2);
+      ctx.strokeStyle = '#FFFFFF';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      // Subtle exit direction indicator dot/arrow
+      const dirVec =
+        pt.exitDir === 'right'
+          ? [1, 0]
+          : pt.exitDir === 'left'
+          ? [-1, 0]
+          : pt.exitDir === 'up'
+          ? [0, -1]
+          : [0, 1];
+      ctx.fillStyle = '#FFFFFF';
+      ctx.beginPath();
+      ctx.arc(dirVec[0] * (rx + 9), dirVec[1] * (ry + 9), 3.2, 0, Math.PI * 2);
+      ctx.fill();
+
       ctx.restore();
     }
 
@@ -758,6 +990,76 @@ window.Waddle = window.Waddle || {};
       ctx.restore();
     }
 
+    drawTether(ctx, engine) {
+      const p0 = engine.players[0];
+      const p1 = engine.players[1];
+      if (!p0 || !p1 || p0.carriedBy !== -1 || p1.carriedBy !== -1) return;
+
+      const x0 = p0.x + p0.w * 0.5;
+      const y0 = p0.y + p0.h * 0.62;
+      const x1 = p1.x + p1.w * 0.5;
+      const y1 = p1.y + p1.h * 0.62;
+
+      const dist = Math.hypot(x1 - x0, y1 - y0);
+      const maxLen = engine.tether.length;
+      const slack = Math.max(0, maxLen - dist);
+      const sag = Math.min(72, slack * 0.48);
+
+      const mx = (x0 + x1) * 0.5;
+      const my = (y0 + y1) * 0.5 + sag;
+
+      const taut = engine.tether.taut || dist >= maxLen * 0.96;
+
+      ctx.save();
+      const ropePath = () => {
+        ctx.beginPath();
+        ctx.moveTo(x0, y0);
+        ctx.quadraticCurveTo(mx, my, x1, y1);
+      };
+
+      // Subtle white sticker glow behind rope
+      ropePath();
+      ctx.strokeStyle = taut ? 'rgba(255, 209, 92, 0.75)' : 'rgba(255, 255, 255, 0.45)';
+      ctx.lineWidth = taut ? 10 : 8.5;
+      ctx.stroke();
+
+      // Thick black ink outline
+      ropePath();
+      ctx.strokeStyle = PAL.ink;
+      ctx.lineWidth = 7.5;
+      ctx.stroke();
+
+      // Inner warm braided rope
+      ropePath();
+      ctx.strokeStyle = taut ? '#FF758F' : '#F4CF87';
+      ctx.lineWidth = 3.8;
+      ctx.stroke();
+
+      // Braid notches
+      ctx.setLineDash([4, 6]);
+      ropePath();
+      ctx.strokeStyle = taut ? '#FFE082' : '#C9964C';
+      ctx.lineWidth = 2.2;
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Cute knot circles on each penguin's waist
+      [
+        [x0, y0],
+        [x1, y1],
+      ].forEach(([kx, ky]) => {
+        ctx.fillStyle = taut ? '#FF758F' : '#F4CF87';
+        ctx.strokeStyle = PAL.ink;
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.arc(kx, ky, 4.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      });
+
+      ctx.restore();
+    }
+
     // =========================================================================
     // CHIBI STICKER PENGUIN (Matched to User's Reference Art!)
     // =========================================================================
@@ -773,15 +1075,31 @@ window.Waddle = window.Waddle || {};
 
       const isLying = p.sliding || p.splatTimer > 0;
 
+      // Anchored snow-brace ring at feet!
+      if (p.anchored) {
+        ctx.save();
+        ctx.fillStyle = 'rgba(255, 209, 92, 0.35)';
+        ctx.strokeStyle = '#FFD15C';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.ellipse(cx, bottomY, 22, 6.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
+
       ctx.translate(cx, bottomY);
       if (isLying) {
+        if (p.slopeAngle) ctx.rotate(p.slopeAngle);
         ctx.scale(p.facing * p.scaleX, p.scaleY);
         this.drawLyingPenguinSprite(ctx, p, style, time);
       } else {
         const waddle = p.onGround && Math.abs(p.vx) > 12 ? Math.sin(p.waddlePhase) * 0.11 : 0;
         const airTilt = !p.onGround && p.carriedBy === -1 ? clamp(p.vx * 0.00045, -0.18, 0.18) : 0;
-        ctx.rotate(waddle + airTilt);
-        ctx.scale(p.scaleX, p.scaleY);
+        ctx.rotate((p.slopeAngle ? p.slopeAngle * 0.45 : 0) + waddle + airTilt);
+        const anchorSquishX = p.anchored ? 1.14 : 1;
+        const anchorSquishY = p.anchored ? 0.88 : 1;
+        ctx.scale(p.scaleX * anchorSquishX, p.scaleY * anchorSquishY);
         this.drawStandingPenguinSprite(ctx, p, style, time);
       }
 
@@ -808,17 +1126,18 @@ window.Waddle = window.Waddle || {};
         ctx.fillText(p.emote, cx, by - 1);
       } else if (p.carriedBy === -1) {
         const tagY = p.y - 14;
+        const badgeText = p.anchored ? '⚓' : style.label;
         roundRectPath(ctx, cx - 14, tagY - 7, 28, 14, 7);
-        ctx.fillStyle = style.badgeColor;
+        ctx.fillStyle = p.anchored ? '#FFD15C' : style.badgeColor;
         ctx.fill();
         ctx.strokeStyle = PAL.stickerWhite;
         ctx.lineWidth = 2;
         ctx.stroke();
-        ctx.fillStyle = '#FFFFFF';
+        ctx.fillStyle = p.anchored ? PAL.ink : '#FFFFFF';
         ctx.font = '900 9px Nunito, sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText(style.label, cx, tagY + 0.5);
+        ctx.fillText(badgeText, cx, tagY + 0.5);
       }
       ctx.restore();
     }
@@ -945,6 +1264,8 @@ window.Waddle = window.Waddle || {};
 
       const flipAngle = p.carrying
         ? -2.25
+        : p.flapping
+        ? -1.25 + Math.sin(time * 42) * 0.75
         : p.tossedTimer > 0
         ? -1.45 + Math.sin(time * 28) * 0.4
         : !p.onGround
@@ -1193,7 +1514,7 @@ window.Waddle = window.Waddle || {};
       ctx.font = '700 14px Nunito, sans-serif';
       const isLast = engine.levelIndex === W.LEVELS.length - 1;
       ctx.fillText(
-        `Slips: ${engine.falls} · ${isLast ? 'You conquered all 5 Jump Quests!' : 'Next level coming up...'}`,
+        `Slips: ${engine.falls} · ${isLast ? `You conquered all ${W.LEVELS.length} levels!` : 'Next level coming up...'}`,
         W.VIEW_W / 2,
         by + 84
       );

@@ -23,6 +23,8 @@ window.Waddle = window.Waddle || {};
   const wsUrlRow = document.getElementById('ws-url-row');
   const wsUrlInput = document.getElementById('ws-url-input');
   const btnNextLevel = document.getElementById('btn-next-level');
+  const btnCheckpoint = document.getElementById('btn-checkpoint');
+  const btnDebug = document.getElementById('btn-debug');
   const btnMute = document.getElementById('btn-mute');
 
   let gameActive = false;
@@ -57,6 +59,10 @@ window.Waddle = window.Waddle || {};
       el.classList.toggle('active', idx === engine.levelIndex);
     });
     btnNextLevel.classList.toggle('hidden', !engine.levelComplete);
+    btnCheckpoint.classList.toggle('hidden', engine.activeCheckpoint < 0);
+    btnDebug.classList.toggle('hidden', net.mode !== 'local');
+    btnDebug.classList.toggle('btn-butter', engine.debugFly);
+    btnDebug.textContent = engine.debugFly ? '🛠 Fly: ON (G)' : '🛠 Fly (G)';
 
     if (net.mode === 'local') {
       roomBadgeEl.classList.add('hidden');
@@ -82,6 +88,20 @@ window.Waddle = window.Waddle || {};
 
   function requestResetLevel() {
     requestLoadLevel(engine.levelIndex);
+  }
+
+  function requestCheckpointRespawn() {
+    if (engine.activeCheckpoint < 0) return;
+    if (net.mode === 'guest' && net.connected) {
+      net.send({ type: 'cmd', action: 'checkpoint' });
+      return;
+    }
+    if (engine.respawnAtCheckpoint()) {
+      updateHUD();
+      if (net.mode === 'host' && net.connected) {
+        net.send({ type: 'state', data: engine.getSnapshot() });
+      }
+    }
   }
 
   // --- INPUT READING ---
@@ -158,6 +178,12 @@ window.Waddle = window.Waddle || {};
     keysDown.add(e.code);
     if (gameActive && e.code === 'KeyR' && !e.repeat) {
       requestResetLevel();
+    } else if (gameActive && e.code === 'KeyC' && !e.repeat) {
+      requestCheckpointRespawn();
+    } else if (gameActive && net.mode === 'local' && e.code === 'KeyG' && !e.repeat) {
+      toggleDebugFly();
+    } else if (gameActive && net.mode === 'local' && e.code === 'KeyT' && !e.repeat) {
+      summonPartner();
     }
   });
 
@@ -188,6 +214,7 @@ window.Waddle = window.Waddle || {};
   };
 
   net.onConnected = (mode) => {
+    engine.debugFly = false;
     startGame();
     if (mode === 'host') {
       engine.loadLevel(0);
@@ -210,13 +237,19 @@ window.Waddle = window.Waddle || {};
       } else if (msg.type === 'cmd') {
         if (msg.action === 'level') requestLoadLevel(msg.index);
         else if (msg.action === 'reset') requestResetLevel();
+        else if (msg.action === 'checkpoint') requestCheckpointRespawn();
       }
     } else if (net.mode === 'guest') {
       if (msg.type === 'state' && msg.data) {
         const prevIdx = engine.levelIndex;
         const wasComplete = engine.levelComplete;
+        const prevCp = engine.activeCheckpoint;
         engine.applySnapshot(msg.data);
-        if (prevIdx !== engine.levelIndex || wasComplete !== engine.levelComplete) {
+        if (
+          prevIdx !== engine.levelIndex ||
+          wasComplete !== engine.levelComplete ||
+          prevCp !== engine.activeCheckpoint
+        ) {
           updateHUD();
         }
       } else if (msg.type === 'sound' && msg.name) {
@@ -282,7 +315,29 @@ window.Waddle = window.Waddle || {};
     }
   });
 
+  function toggleDebugFly() {
+    if (net.mode !== 'local') return;
+    engine.debugFly = !engine.debugFly;
+    updateHUD();
+  }
+
+  function summonPartner() {
+    if (net.mode !== 'local') return;
+    const p0 = engine.players[0];
+    const p1 = engine.players[1];
+    p1.carrying = null;
+    p1.carriedBy = -1;
+    p1.standingOnPlayer = -1;
+    p1.x = Math.max(0, Math.min(engine.worldW - p1.w, p0.x + p0.facing * 42));
+    p1.y = p0.y;
+    p1.vx = 0;
+    p1.vy = 0;
+    audio.play('emote');
+  }
+
   document.getElementById('btn-reset').addEventListener('click', requestResetLevel);
+  btnCheckpoint.addEventListener('click', requestCheckpointRespawn);
+  btnDebug.addEventListener('click', toggleDebugFly);
   document.getElementById('btn-menu').addEventListener('click', showMenu);
   btnNextLevel.addEventListener('click', () => {
     requestLoadLevel((engine.levelIndex + 1) % W.LEVELS.length);
@@ -323,9 +378,13 @@ window.Waddle = window.Waddle || {};
             : [getLocalP1Input(), getLocalP2Input()];
 
         const wasComplete = engine.levelComplete;
+        const prevCp = engine.activeCheckpoint;
         engine.step(inputs, W.FIXED_DT);
 
-        if (!wasComplete && engine.levelComplete) {
+        if (
+          (!wasComplete && engine.levelComplete) ||
+          prevCp !== engine.activeCheckpoint
+        ) {
           updateHUD();
         }
 

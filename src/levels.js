@@ -34,8 +34,8 @@ window.Waddle = window.Waddle || {};
         { x: 600, y: 465, w: 96, h: 20 },
       ],
       bouncers: [
-        // Bounce back up from the lower catch deck!
-        { x: 1145, y: 569, w: 58, h: 16, power: -760 },
+        // Positioned clear of the overhead ice deck (x: 1120..1330) so you bounce cleanly up!
+        { x: 1056, y: 569, w: 56, h: 16, power: -780 },
       ],
       buttons: [
         { x: 380, y: 453, w: 46, color: 'coral', latch: true },
@@ -158,7 +158,8 @@ window.Waddle = window.Waddle || {};
         { x: 1345, y: 520, w: 92, h: 20, shakeDur: 0.65 },
       ],
       bouncers: [
-        { x: 1500, y: 504, w: 58, h: 16, power: -820 },
+        // Clear of the overhead key shelf (x: 1090..1260) so you bounce cleanly up to the Golden Fish!
+        { x: 1042, y: 504, w: 46, h: 16, power: -740 },
       ],
       buttons: [
         // Timed bridge back to start cliff (5.5s!)
@@ -226,8 +227,9 @@ window.Waddle = window.Waddle || {};
         { x: 1215, y: 330, w: 86, h: 20 },
       ],
       bouncers: [
-        { x: 1470, y: 924, w: 58, h: 16, power: -820 },
-        { x: 1355, y: 704, w: 58, h: 16, power: -790 },
+        // Clear of the overhead shaft ledge (x: 1320..1490)
+        { x: 1525, y: 924, w: 58, h: 16, power: -840 },
+        { x: 1355, y: 704, w: 58, h: 16, power: -800 },
       ],
       buttons: [
         // Upper opens lower Coral Gate
@@ -337,6 +339,580 @@ window.Waddle = window.Waddle || {};
         { x: 155, y: 272 },
       ],
       goal: { x: 1210, y: 156, w: 82, h: 74 },
+    },
+
+    // =========================================================================
+    // LEVEL 6: Penguin Toboggan (2120 x 980 — Slopes & Flap-Glide Intro!)
+    // =========================================================================
+    {
+      id: 6,
+      name: 'Penguin Toboggan',
+      hint: 'Hold Down (S / ↓) to belly-slide down the ice slopes for huge speed, then jump & hold Jump to flap-glide across!',
+      theme: 'glacier',
+      width: 2120,
+      height: 980,
+      spawns: [
+        { x: 56, y: 272 },
+        { x: 120, y: 272 },
+      ],
+      solids: [
+        // High starting glacier ridge
+        { x: 0, y: 320, w: 240, h: 660, style: 'stone' },
+        // Solid base beneath the first slope
+        { x: 240, y: 500, w: 380, h: 480, style: 'stone' },
+        // Middle checkpoint island (after big ski-jump gap!)
+        { x: 900, y: 520, w: 300, h: 460, style: 'stone' },
+        // Solid base beneath second slope
+        { x: 1200, y: 670, w: 260, h: 310, style: 'stone' },
+        // Bounce pad catch deck
+        { x: 1520, y: 740, w: 150, h: 240, style: 'stone' },
+        // Upper summit deck
+        { x: 1680, y: 470, w: 440, h: 510, style: 'ice' },
+        // High shelf for Golden Fish Key
+        { x: 1710, y: 315, w: 170, h: 22, style: 'stone' },
+      ],
+      slopes: [
+        { x: 240, y: 320, w: 360, h: 180, dir: 'right', style: 'ice' },
+        { x: 1200, y: 520, w: 260, h: 150, dir: 'right', style: 'ice' },
+      ],
+      crumbles: [
+        { x: 710, y: 515, w: 96, h: 20, shakeDur: 0.7 },
+      ],
+      bouncers: [
+        { x: 1565, y: 724, w: 62, h: 16, power: -940 },
+      ],
+      buttons: [
+        { x: 960, y: 508, w: 46, color: 'coral', latch: true },
+      ],
+      gates: [
+        // Helpful recovery bridge if someone prefers walking after one partner lands!
+        { x: 620, y: 515, w: 280, h: 20, color: 'coral', kind: 'bridge' },
+      ],
+      lifts: [],
+      crates: [],
+      hazards: [
+        { x1: 1700, y1: 432, x2: 1910, y2: 432, r: 16, speed: 150 },
+      ],
+      checkpoints: [
+        { x: 1050, y: 520 },
+      ],
+      keys: [
+        { x: 1795, y: 272 },
+      ],
+      goal: { x: 1985, y: 396, w: 82, h: 74 },
+    },
+
+    // =========================================================================
+    // LEVEL 7: Flutter Canyon (1840 x 1260 — Flap-Glide & Zig-Zag Slopes!)
+    // =========================================================================
+    {
+      id: 7,
+      name: 'Flutter Canyon',
+      hint: 'Hold Jump while falling to flap-glide through the canyon bumpers! Ride the zig-zag ice slopes, then weigh down the lift.',
+      theme: 'aurora',
+      width: 1840,
+      height: 1260,
+      spawns: [
+        { x: 54, y: 212 },
+        { x: 118, y: 212 },
+      ],
+      solids: [
+        // High left canyon rim
+        { x: 0, y: 260, w: 260, h: 1000, style: 'stone' },
+        // Mid-canyon landing rim (Checkpoint 1)
+        { x: 600, y: 440, w: 300, h: 28, style: 'stone' },
+        // Right turn deck after Slope 1
+        { x: 1260, y: 650, w: 320, h: 28, style: 'ice' },
+        // Lower bowl (Checkpoint 2 + Crate & Mint Button)
+        { x: 520, y: 860, w: 420, h: 400, style: 'stone' },
+        // Mid climb deck after Mint Lift
+        { x: 1040, y: 600, w: 190, h: 24, style: 'stone' },
+        // Final goal cliff
+        { x: 1540, y: 420, w: 300, h: 840, style: 'stone' },
+      ],
+      slopes: [
+        // Zig right downhill
+        { x: 900, y: 440, w: 320, h: 185, dir: 'right', style: 'ice' },
+        // Zag left downhill into lower bowl!
+        { x: 940, y: 680, w: 320, h: 180, dir: 'left', style: 'ice' },
+      ],
+      crumbles: [
+        { x: 1270, y: 495, w: 92, h: 20, shakeDur: 0.7 },
+        { x: 1405, y: 455, w: 92, h: 20, shakeDur: 0.7 },
+      ],
+      bouncers: [
+        { x: 1110, y: 584, w: 58, h: 16, power: -760 },
+      ],
+      buttons: [
+        { x: 640, y: 848, w: 46, color: 'mint', latch: false },
+      ],
+      gates: [],
+      lifts: [
+        { x1: 938, y1: 840, x2: 938, y2: 604, w: 94, h: 20, color: 'mint', speed: 165 },
+      ],
+      crates: [
+        { x: 750, y: 822 },
+      ],
+      hazards: [
+        // Mid-air canyon bumpers (flap-glide smoothly between them!)
+        { x1: 420, y1: 230, x2: 420, y2: 430, r: 17, speed: 135 },
+        // Bumper patrolling lower bowl
+        { x1: 550, y1: 822, x2: 880, y2: 822, r: 16, speed: 155 },
+        // Bumper guarding final crumble gap
+        { x1: 1340, y1: 370, x2: 1510, y2: 370, r: 16, speed: 145 },
+      ],
+      checkpoints: [
+        { x: 740, y: 440 },
+        { x: 580, y: 860 },
+      ],
+      keys: [
+        { x: 1450, y: 410 },
+      ],
+      goal: { x: 1680, y: 346, w: 82, h: 74 },
+    },
+
+    // =========================================================================
+    // LEVEL 8: Glacier Summit (2280 x 1320 — The Grand 8-Level Finale!)
+    // =========================================================================
+    {
+      id: 8,
+      name: 'Glacier Summit',
+      hint: 'Everything together! Toboggan launch, slippery bumper tower, mid-air flap-glide key snatch, and the final summit climb.',
+      theme: 'twilight',
+      width: 2280,
+      height: 1320,
+      spawns: [
+        { x: 54, y: 712 },
+        { x: 118, y: 712 },
+      ],
+      solids: [
+        // Section 1: Start ridge + slope base
+        { x: 0, y: 760, w: 220, h: 560, style: 'stone' },
+        { x: 220, y: 930, w: 300, h: 390, style: 'stone' },
+        // Checkpoint 1 island
+        { x: 790, y: 940, w: 290, h: 380, style: 'stone' },
+
+        // Section 2: Vertical Bumper Spire
+        { x: 1120, y: 830, w: 200, h: 24, style: 'ice' },
+        { x: 870, y: 715, w: 210, h: 24, style: 'ice' },
+        { x: 1140, y: 560, w: 280, h: 28, style: 'stone' }, // Checkpoint 2
+
+        // Section 3: Sky Toboggan -> Right Tower -> Summit Peak!
+        { x: 1890, y: 720, w: 390, h: 600, style: 'stone' },
+        { x: 1810, y: 495, w: 200, h: 24, style: 'ice' },
+        { x: 1960, y: 265, w: 320, h: 30, style: 'stone' }, // Final Summit (clear of Bounce Pad #2!)
+      ],
+      slopes: [
+        { x: 220, y: 760, w: 300, h: 170, dir: 'right', style: 'ice' },
+        { x: 1420, y: 560, w: 280, h: 150, dir: 'right', style: 'ice' },
+      ],
+      crumbles: [
+        { x: 610, y: 935, w: 94, h: 20, shakeDur: 0.7 },
+        { x: 1090, y: 635, w: 86, h: 20, shakeDur: 0.65 },
+        { x: 1740, y: 715, w: 96, h: 20, shakeDur: 0.7 },
+      ],
+      bouncers: [
+        { x: 2060, y: 704, w: 62, h: 16, power: -880 },
+        // Open sky straight above (Final Summit starts at x: 1960!)
+        { x: 1825, y: 479, w: 60, h: 16, power: -880 },
+      ],
+      buttons: [
+        { x: 840, y: 928, w: 46, color: 'coral', latch: true },
+        { x: 1945, y: 708, w: 46, color: 'mint', duration: 6.5 },
+      ],
+      gates: [
+        { x: 520, y: 935, w: 270, h: 20, color: 'coral', kind: 'bridge' },
+        // Timed safety bridge at the top of the right tower!
+        { x: 2010, y: 495, w: 140, h: 20, color: 'mint', kind: 'bridge' },
+      ],
+      lifts: [],
+      crates: [],
+      hazards: [
+        { x1: 1135, y1: 792, x2: 1305, y2: 792, r: 16, speed: 155 },
+        { x1: 885, y1: 677, x2: 1065, y2: 677, r: 16, speed: 165 },
+        { x1: 1835, y1: 457, x2: 1995, y2: 457, r: 17, speed: 170 },
+      ],
+      checkpoints: [
+        { x: 940, y: 940 },
+        { x: 1270, y: 560 },
+      ],
+      keys: [
+        // Mid-air key right along the Sky Toboggan + Flap-Glide arc!
+        { x: 1785, y: 585 },
+      ],
+      goal: { x: 2080, y: 191, w: 82, h: 74 },
+    },
+
+    // =========================================================================
+    // LEVEL 9: Tethered Together (1960 x 900 — Rope Anchor & Swing Intro!)
+    // =========================================================================
+    {
+      id: 9,
+      name: 'Tethered Together',
+      hint: 'You\'re tied together! Hold Down (S / ↓) while still to ANCHOR. Let your partner swing underneath, pump Left/Right, and press Jump to launch!',
+      theme: 'night',
+      width: 1960,
+      height: 900,
+      tether: { length: 195 },
+      spawns: [
+        { x: 80, y: 392 },
+        { x: 150, y: 392 },
+      ],
+      solids: [
+        // Start cliff
+        { x: 0, y: 440, w: 320, h: 460, style: 'stone' },
+        // Mid swing landing island (230px gap!)
+        { x: 550, y: 440, w: 290, h: 460, style: 'stone' },
+        // Checkpoint island
+        { x: 1240, y: 400, w: 280, h: 500, style: 'ice' },
+        // Final goal cliff
+        { x: 1670, y: 310, w: 290, h: 590, style: 'stone' },
+      ],
+      crumbles: [
+        { x: 910, y: 430, w: 94, h: 20, shakeDur: 0.75 },
+        { x: 1080, y: 415, w: 94, h: 20, shakeDur: 0.75 },
+      ],
+      bouncers: [],
+      buttons: [
+        { x: 605, y: 428, w: 46, color: 'coral', latch: true },
+      ],
+      gates: [
+        // Optional safety bridge after first swing if you want to pull partner across easily
+        { x: 320, y: 440, w: 230, h: 20, color: 'coral', kind: 'bridge' },
+      ],
+      lifts: [],
+      crates: [],
+      hazards: [
+        { x1: 995, y1: 310, x2: 995, y2: 410, r: 16, speed: 115 },
+      ],
+      checkpoints: [
+        { x: 1380, y: 400 },
+      ],
+      keys: [
+        // Dangle underneath the Checkpoint cliff edge on the rope to snag this!
+        { x: 1585, y: 485 },
+      ],
+      goal: { x: 1810, y: 236, w: 82, h: 74 },
+    },
+
+    // =========================================================================
+    // LEVEL 10: Pendulum Spire (1480 x 1260 — Vertical Rope Climb!)
+    // =========================================================================
+    {
+      id: 10,
+      name: 'Pendulum Spire',
+      hint: 'Climb the tethered spire! Anchor on icy ledges to catch your partner, and swing under the overhang to snatch the Golden Fish.',
+      theme: 'twilight',
+      width: 1480,
+      height: 1260,
+      tether: { length: 195 },
+      spawns: [
+        { x: 90, y: 1112 },
+        { x: 160, y: 1112 },
+      ],
+      solids: [
+        // Base floor
+        { x: 0, y: 1160, w: 540, h: 100, style: 'stone' },
+        // Climbing tiers
+        { x: 460, y: 1030, w: 220, h: 24, style: 'ice' },
+        { x: 830, y: 920, w: 230, h: 24, style: 'stone' },
+        { x: 1080, y: 785, w: 240, h: 24, style: 'ice' },
+        // Mid-tower checkpoint deck
+        { x: 560, y: 680, w: 300, h: 26, style: 'stone' },
+        // Upper left overhang (dangle under right edge for key!)
+        { x: 140, y: 525, w: 290, h: 26, style: 'ice' },
+        // Upper bridge deck
+        { x: 540, y: 390, w: 260, h: 24, style: 'ice' },
+        // Goal summit
+        { x: 980, y: 255, w: 380, h: 30, style: 'stone' },
+      ],
+      crumbles: [
+        { x: 715, y: 975, w: 88, h: 20, shakeDur: 0.7 },
+        { x: 840, y: 325, w: 94, h: 20, shakeDur: 0.7 },
+      ],
+      bouncers: [
+        { x: 1170, y: 769, w: 58, h: 16, power: -760 },
+        { x: 240, y: 509, w: 58, h: 16, power: -760 },
+      ],
+      buttons: [],
+      gates: [],
+      lifts: [],
+      crates: [],
+      hazards: [
+        { x1: 480, y1: 992, x2: 660, y2: 992, r: 16, speed: 140 },
+        { x1: 560, y1: 352, x2: 780, y2: 352, r: 17, speed: 160 },
+      ],
+      checkpoints: [
+        { x: 710, y: 680 },
+      ],
+      keys: [
+        // Suspended right beneath the upper-left overhang!
+        { x: 470, y: 595 },
+      ],
+      goal: { x: 1160, y: 181, w: 82, h: 74 },
+    },
+
+    // =========================================================================
+    // LEVEL 11: Chained to the Peak (2240 x 1260 — Tether + Slopes Finale!)
+    // =========================================================================
+    {
+      id: 11,
+      name: 'Chained to the Peak',
+      hint: 'Slide down the ice ramp tethered together, swing across the canyon, dangle for the Golden Fish, and conquer the peak!',
+      theme: 'aurora',
+      width: 2240,
+      height: 1260,
+      tether: { length: 205 },
+      spawns: [
+        { x: 56, y: 612 },
+        { x: 124, y: 612 },
+      ],
+      solids: [
+        // Start ridge + slope base
+        { x: 0, y: 660, w: 220, h: 600, style: 'stone' },
+        { x: 220, y: 830, w: 300, h: 430, style: 'stone' },
+        // Checkpoint 1 island (after 260px swing/launch gap!)
+        { x: 780, y: 840, w: 300, h: 420, style: 'stone' },
+        // Mid bounce step (shifted right so Bounce Pad #1 has open sky above!)
+        { x: 1210, y: 710, w: 290, h: 24, style: 'ice' },
+        // Checkpoint 2 deck
+        { x: 1120, y: 520, w: 300, h: 28, style: 'stone' },
+        // High sky island
+        { x: 1620, y: 425, w: 210, h: 24, style: 'ice' },
+        // Final summit peak
+        { x: 1920, y: 300, w: 320, h: 960, style: 'stone' },
+      ],
+      slopes: [
+        { x: 220, y: 660, w: 300, h: 170, dir: 'right', style: 'ice' },
+      ],
+      crumbles: [
+        { x: 605, y: 835, w: 94, h: 20, shakeDur: 0.7 },
+        { x: 1475, y: 475, w: 92, h: 20, shakeDur: 0.7 },
+      ],
+      bouncers: [
+        // Clear of Checkpoint 2 (ends at x: 1420) — launches cleanly UP and LEFT onto Checkpoint 2!
+        { x: 1435, y: 694, w: 58, h: 16, power: -840 },
+        { x: 1700, y: 409, w: 58, h: 16, power: -780 },
+      ],
+      buttons: [
+        { x: 830, y: 828, w: 46, color: 'mint', latch: true },
+      ],
+      gates: [
+        { x: 520, y: 835, w: 260, h: 20, color: 'mint', kind: 'bridge' },
+      ],
+      lifts: [],
+      crates: [],
+      hazards: [
+        { x1: 650, y1: 690, x2: 650, y2: 810, r: 16, speed: 125 },
+        { x1: 1140, y1: 672, x2: 1300, y2: 672, r: 16, speed: 145 },
+        { x1: 1635, y1: 387, x2: 1815, y2: 387, r: 17, speed: 160 },
+      ],
+      checkpoints: [
+        { x: 930, y: 840 },
+        { x: 1270, y: 520 },
+      ],
+      keys: [
+        // Dangle beneath the Checkpoint 2 cliff edge to grab it!
+        { x: 1475, y: 620 },
+      ],
+      goal: { x: 2060, y: 226, w: 82, h: 74 },
+    },
+
+    // =========================================================================
+    // LEVEL 12: Portal Momentum (1980 x 1040 — Linked Momentum Portals!)
+    // =========================================================================
+    {
+      id: 12,
+      name: 'Portal Momentum',
+      hint: 'Speedy penguin goes in, speedy penguin comes out! Drop into the Cyan floor portal to blast across, then slide into the Violet portal to launch sky-high!',
+      theme: 'glacier',
+      width: 1980,
+      height: 1040,
+      spawns: [
+        { x: 54, y: 272 },
+        { x: 118, y: 272 },
+      ],
+      solids: [
+        // Upper-left start ledge
+        { x: 0, y: 320, w: 250, h: 720, style: 'stone' },
+        // Bottom catch floor under drop shaft (holds Cyan floor portal)
+        { x: 250, y: 880, w: 200, h: 160, style: 'stone' },
+        // Mid wall holding Orange exit portal
+        { x: 420, y: 360, w: 26, h: 170, style: 'stone' },
+        // Checkpoint 1 island (landing zone from Orange portal!)
+        { x: 750, y: 520, w: 330, h: 520, style: 'stone' },
+        // Base beneath ice slope
+        { x: 1080, y: 670, w: 340, h: 370, style: 'stone' },
+        // High key shelf to the left of the Lime portal (open sky straight above Lime portal!)
+        { x: 960, y: 245, w: 170, h: 22, style: 'ice' },
+        // Upper Goal Summit!
+        { x: 1470, y: 340, w: 510, h: 700, style: 'stone' },
+      ],
+      slopes: [
+        // Belly-slide down this ice ramp straight into the Violet portal!
+        { x: 1080, y: 520, w: 280, h: 150, dir: 'right', style: 'ice' },
+      ],
+      portals: [
+        // Pair 1: Drop into Cyan floor -> Blast right out of Orange wall!
+        { id: 'c1', pairId: 'o1', x: 295, y: 858, w: 72, h: 22, color: '#5CE1FF', exitDir: 'up' },
+        { id: 'o1', pairId: 'c1', x: 446, y: 405, w: 22, h: 70, color: '#FF8A3D', exitDir: 'right' },
+        // Pair 2: Slide into Violet wall -> Launch straight UP into open sky out of Lime portal!
+        { id: 'v1', pairId: 'l1', x: 1378, y: 600, w: 22, h: 70, color: '#D07BFF', exitDir: 'left' },
+        { id: 'l1', pairId: 'v1', x: 1175, y: 392, w: 72, h: 22, color: '#6BFF95', exitDir: 'up' },
+      ],
+      crumbles: [
+        { x: 1320, y: 345, w: 96, h: 20, shakeDur: 0.75 },
+      ],
+      bouncers: [],
+      buttons: [
+        { x: 1530, y: 328, w: 46, color: 'coral', latch: true },
+      ],
+      gates: [
+        // Helper bridge after reaching the upper summit
+        { x: 1270, y: 340, w: 200, h: 20, color: 'coral', kind: 'bridge' },
+      ],
+      lifts: [],
+      crates: [],
+      hazards: [
+        { x1: 1580, y1: 302, x2: 1790, y2: 302, r: 16, speed: 155 },
+      ],
+      checkpoints: [
+        { x: 900, y: 520 },
+      ],
+      keys: [
+        { x: 1045, y: 200 },
+      ],
+      goal: { x: 1845, y: 266, w: 82, h: 74 },
+    },
+
+    // =========================================================================
+    // LEVEL 13: Dee's Path, Doo's Path (2040 x 1080 — Phased + Seesaws!)
+    // =========================================================================
+    {
+      id: 13,
+      name: "Dee's Path, Doo's Path",
+      hint: 'Red ledges are DEE ONLY; Teal ledges are DOO ONLY—carry each other across! Then drop onto one end of the Seesaw to catapult your buddy sky-high!',
+      theme: 'twilight',
+      width: 2040,
+      height: 1080,
+      spawns: [
+        { x: 54, y: 632 },
+        { x: 118, y: 632 },
+      ],
+      solids: [
+        // Start cliff
+        { x: 0, y: 680, w: 260, h: 400, style: 'stone' },
+        // Alternating DEE ONLY (owner: 0) and DOO ONLY (owner: 1) platforms!
+        { x: 305, y: 660, w: 155, h: 26, owner: 0 },
+        { x: 520, y: 620, w: 155, h: 26, owner: 1 },
+        { x: 735, y: 580, w: 155, h: 26, owner: 0 },
+        // Mid checkpoint deck
+        { x: 950, y: 560, w: 270, h: 520, style: 'stone' },
+        // Drop-slam ledge (85px above Checkpoint; 115px BELOW Goal Summit so you must use the Seesaw!)
+        { x: 1190, y: 475, w: 120, h: 24, style: 'stone' },
+        // Seesaw floor (80px below Checkpoint — easy solo jump back up so slammer is never stuck!)
+        { x: 1220, y: 640, w: 340, h: 440, style: 'stone' },
+        // High Goal Summit (ONLY reachable via Seesaw catapult!)
+        { x: 1560, y: 360, w: 480, h: 720, style: 'stone' },
+      ],
+      seesaws: [
+        { cx: 1410, cy: 594, baseY: 640, halfW: 115, thickness: 16 },
+      ],
+      crumbles: [],
+      bouncers: [],
+      buttons: [
+        // Catapulted partner hits this to extend a Mint Step-Bridge so the slammer can climb up too!
+        { x: 1605, y: 348, w: 46, color: 'mint', latch: true },
+      ],
+      gates: [
+        { x: 1310, y: 415, w: 250, h: 20, color: 'mint', kind: 'bridge' },
+      ],
+      lifts: [],
+      crates: [],
+      hazards: [
+        { x1: 1680, y1: 322, x2: 1850, y2: 322, r: 16, speed: 150 },
+      ],
+      checkpoints: [
+        { x: 1060, y: 560 },
+      ],
+      keys: [
+        { x: 1765, y: 280 },
+      ],
+      goal: { x: 1900, y: 286, w: 82, h: 74 },
+    },
+
+    // =========================================================================
+    // LEVEL 14: The Ultimate Duo (2380 x 1300 — All Mechanics Grand Finale!)
+    // =========================================================================
+    {
+      id: 14,
+      name: 'The Ultimate Duo',
+      hint: 'Every co-op skill combined! Carry across phased ledges, toboggan into the portal, catapult off the seesaw, and flap-glide to the summit!',
+      theme: 'aurora',
+      width: 2380,
+      height: 1300,
+      spawns: [
+        { x: 54, y: 512 },
+        { x: 118, y: 512 },
+      ],
+      solids: [
+        // Start cliff
+        { x: 0, y: 560, w: 210, h: 740, style: 'stone' },
+        // Phased bridge to Toboggan ridge
+        { x: 250, y: 540, w: 140, h: 24, owner: 0 },
+        { x: 430, y: 525, w: 140, h: 24, owner: 1 },
+        // Toboggan slope base
+        { x: 600, y: 685, w: 320, h: 615, style: 'stone' },
+        // Mid wall for Orange exit portal
+        { x: 1010, y: 470, w: 26, h: 160, style: 'stone' },
+        // Checkpoint 1 island
+        { x: 1205, y: 620, w: 305, h: 680, style: 'stone' },
+        // Drop-slam ledge (85px above Checkpoint; 115px BELOW upper ice deck — can't skip!)
+        { x: 1480, y: 535, w: 115, h: 22, style: 'stone' },
+        // Seesaw floor (80px below Checkpoint — slammer easily hops back up!)
+        { x: 1510, y: 700, w: 340, h: 600, style: 'stone' },
+        // Upper bumper ice deck (ONLY reachable via Seesaw catapult!)
+        { x: 1830, y: 420, w: 290, h: 26, style: 'ice' },
+        // Final Grand Summit!
+        { x: 2040, y: 265, w: 340, h: 1035, style: 'stone' },
+      ],
+      slopes: [
+        { x: 600, y: 525, w: 270, h: 160, dir: 'right', style: 'ice' },
+      ],
+      portals: [
+        { id: 'u1', pairId: 'u2', x: 882, y: 615, w: 22, h: 70, color: '#5CE1FF', exitDir: 'left' },
+        { id: 'u2', pairId: 'u1', x: 1036, y: 510, w: 22, h: 70, color: '#FF8A3D', exitDir: 'right' },
+      ],
+      seesaws: [
+        { cx: 1690, cy: 654, baseY: 700, halfW: 115, thickness: 16 },
+      ],
+      crumbles: [
+        { x: 1935, y: 345, w: 92, h: 20, shakeDur: 0.7 },
+      ],
+      bouncers: [
+        { x: 1855, y: 404, w: 56, h: 16, power: -730 },
+      ],
+      buttons: [
+        { x: 2045, y: 408, w: 46, color: 'coral', latch: true },
+      ],
+      gates: [
+        // Extends mid-height step bridge so the slammer can climb right up after catapulting their buddy!
+        { x: 1595, y: 475, w: 235, h: 20, color: 'coral', kind: 'bridge' },
+      ],
+      lifts: [],
+      crates: [],
+      hazards: [
+        { x1: 1140, y1: 500, x2: 1140, y2: 630, r: 16, speed: 120 },
+        { x1: 1910, y1: 382, x2: 2030, y2: 382, r: 16, speed: 155 },
+      ],
+      checkpoints: [
+        { x: 1360, y: 620 },
+        { x: 1965, y: 420 },
+      ],
+      keys: [
+        { x: 1980, y: 275 },
+      ],
+      goal: { x: 2200, y: 191, w: 82, h: 74 },
     },
   ];
 })(window.Waddle);

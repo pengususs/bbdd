@@ -29,7 +29,11 @@ window.Waddle = window.Waddle || {};
       this.buttons = [];
       this.gates = [];
       this.lifts = [];
+      this.slopes = [];
       this.crumbles = [];
+      this.portals = [];
+      this.seesaws = [];
+      this.tether = null; // { length: number, taut: boolean, ratio: number }
       this.bouncers = [];
       this.hazards = [];
       this.checkpoints = [];
@@ -41,6 +45,7 @@ window.Waddle = window.Waddle || {};
       this.completeTimer = 0;
       this.respawnFlash = 0;
       this.falls = 0;
+      this.debugFly = false;
       this.prevInputs = [this.emptyInput(), this.emptyInput()];
       this.onEvent = null;
     }
@@ -89,9 +94,16 @@ window.Waddle = window.Waddle || {};
         onGround: false,
         onIce: false,
         sliding: false,
+        anchored: false,
+        swinging: false,
+        flapping: false,
+        flapSoundTimer: 0,
+        slopeAngle: 0,
+        onSlope: null,
         splatTimer: 0,
         stunTimer: 0,
         invulnTimer: 0,
+        portalCooldown: 0,
         coyote: 0,
         jumpBuffer: 0,
         standingOnPlayer: -1,
@@ -106,6 +118,8 @@ window.Waddle = window.Waddle || {};
         emote: null,
         emoteTimer: 0,
         emoteIdx: 0,
+        secretSeq: [],
+        secretTimer: 0,
         inGoal: false,
         wantLob: false,
       }));
@@ -120,6 +134,7 @@ window.Waddle = window.Waddle || {};
         vy: 0,
         onGround: false,
         carriedBy: -1,
+        portalCooldown: 0,
         spawnX: c.x,
         spawnY: c.y,
       }));
@@ -186,6 +201,43 @@ window.Waddle = window.Waddle || {};
         timer: 0,
         shakeDur: c.shakeDur || 0.65,
         respawnDur: c.respawnDur || 2.5,
+      }));
+
+      this.slopes = (def.slopes || []).map((sl, idx) => ({
+        id: idx,
+        x: sl.x,
+        y: sl.y,
+        w: sl.w,
+        h: sl.h,
+        dir: sl.dir || 'right', // 'right' slopes down to the right; 'left' slopes down to the left
+        style: sl.style || 'ice',
+      }));
+
+      this.tether = def.tether
+        ? { length: def.tether.length || 185, taut: false, ratio: 0 }
+        : null;
+
+      this.portals = (def.portals || []).map((pt, idx) => ({
+        id: pt.id || `p${idx}`,
+        pairId: pt.pairId,
+        x: pt.x,
+        y: pt.y,
+        w: pt.w || 22,
+        h: pt.h || 62,
+        color: pt.color || '#5CE1FF',
+        exitDir: pt.exitDir || 'right', // 'right' | 'left' | 'up' | 'down'
+      }));
+
+      this.seesaws = (def.seesaws || []).map((sw, idx) => ({
+        id: idx,
+        cx: sw.cx,
+        cy: sw.cy,
+        baseY: sw.baseY || sw.cy + 46,
+        halfW: sw.halfW || 110,
+        thickness: sw.thickness || 16,
+        angle: 0,
+        angVel: 0,
+        maxAngle: sw.maxAngle || 0.34,
       }));
 
       this.bouncers = (def.bouncers || []).map((b, idx) => ({
@@ -277,9 +329,17 @@ window.Waddle = window.Waddle || {};
       );
     }
 
-    getSolidRects() {
+    getSolidRects(forPlayerId = -1) {
       const solids = [];
       for (const s of this.level.solids) {
+        // Phased Co-op Platforms: owner === 0 (Dee only) or owner === 1 (Doo only)
+        if (s.owner !== undefined && forPlayerId !== -1 && s.owner !== forPlayerId) {
+          continue;
+        }
+        // Crates/general queries treat unowned platforms as solid
+        if (s.owner !== undefined && forPlayerId === -1) {
+          continue;
+        }
         solids.push(s);
       }
       for (const c of this.crumbles) {
@@ -351,21 +411,102 @@ window.Waddle = window.Waddle || {};
         return;
       }
 
-      // 1. Update contraptions, crumbles, bouncers, hazards
+      // Debug Fly Mode: free 4-way flight through walls & hazards for solo touring!
+      if (this.debugFly) {
+        this.updateContraptions(dt);
+        this.updateCrumbles(dt);
+        this.updateHazards(dt);
+        const inp0 = inputs[0] || this.emptyInput();
+        const inp1 = inputs[1] || this.emptyInput();
+        const flySpeed = 440;
+        const p0 = this.players[0];
+        const p1 = this.players[1];
+
+        const dx = ((inp0.right || inp1.right) ? 1 : 0) - ((inp0.left || inp1.left) ? 1 : 0);
+        const dy = ((inp0.down || inp1.down) ? 1 : 0) - ((inp0.up || inp1.up || inp0.jump || inp1.jump) ? 1 : 0);
+
+        p0.carrying = null;
+        p0.carriedBy = -1;
+        p0.standingOnPlayer = -1;
+        p0.sliding = false;
+        p0.h = P.PENGUIN_H;
+        p0.flapping = true;
+        p0.stunTimer = 0;
+        p0.splatTimer = 0;
+        p0.vx = dx * flySpeed;
+        p0.vy = dy * flySpeed;
+        if (dx !== 0) p0.facing = dx;
+        p0.x = clamp(p0.x + p0.vx * dt, 0, this.worldW - p0.w);
+        p0.y = clamp(p0.y + p0.vy * dt, 0, this.worldH - p0.h);
+
+        // Doo smoothly flies right alongside Dee
+        p1.carrying = null;
+        p1.carriedBy = -1;
+        p1.standingOnPlayer = -1;
+        p1.sliding = false;
+        p1.h = P.PENGUIN_H;
+        p1.flapping = true;
+        p1.stunTimer = 0;
+        p1.splatTimer = 0;
+        const targetX = clamp(p0.x - p0.facing * 44, 0, this.worldW - p1.w);
+        const targetY = p0.y;
+        p1.x += (targetX - p1.x) * Math.min(1, dt * 10);
+        p1.y += (targetY - p1.y) * Math.min(1, dt * 10);
+        p1.vx = 0;
+        p1.vy = 0;
+        p1.facing = p0.facing;
+
+        // Still collect keys, checkpoints, and trigger goal while touring!
+        for (let ci = 0; ci < this.checkpoints.length; ci++) {
+          const cp = this.checkpoints[ci];
+          if (cp.reached) continue;
+          const cpRect = { x: cp.x - 18, y: cp.y - 46, w: 36, h: 46 };
+          if (rectsOverlap(p0, cpRect) || rectsOverlap(p1, cpRect)) {
+            cp.reached = true;
+            this.activeCheckpoint = ci;
+            this.emitSound('key');
+          }
+        }
+        for (const k of this.keys) {
+          if (k.collected) continue;
+          const kRect = { x: k.x - 18, y: k.y - 18, w: 36, h: 36 };
+          if (rectsOverlap(p0, kRect) || rectsOverlap(p1, kRect)) {
+            k.collected = true;
+            this.emitSound('key');
+          }
+        }
+        const allKeys = this.keys.every((k) => k.collected);
+        if (allKeys && this.goal && rectsOverlap(p0, this.goal) && rectsOverlap(p1, this.goal)) {
+          this.levelComplete = true;
+          this.completeTimer = 0;
+          this.emitSound('win');
+          this.spawnConfetti(this.goal.x + this.goal.w / 2, this.goal.y + 10, 54);
+        }
+        this.prevInputs = [Object.assign({}, inp0), Object.assign({}, inp1)];
+        return;
+      }
+
+      // 1. Update contraptions, crumbles, bouncers, hazards, seesaws
       this.updateContraptions(dt);
       this.updateCrumbles(dt);
       this.updateHazards(dt);
+      this.updateSeesaws(dt);
       for (const b of this.bouncers) {
         if (b.anim > 0) b.anim = Math.max(0, b.anim - dt * 5);
       }
 
-      const solids = this.getSolidRects();
+      const baseSolids = this.getSolidRects(-1);
+      const playerSolids = [this.getSolidRects(0), this.getSolidRects(1)];
 
       // 2. Edge-triggered inputs
       const edges = [0, 1].map((i) => {
         const cur = inputs[i] || this.emptyInput();
         const prev = this.prevInputs[i] || this.emptyInput();
         return {
+          upPressed: cur.up && !prev.up,
+          downPressed: cur.down && !prev.down,
+          leftPressed: cur.left && !prev.left,
+          rightPressed: cur.right && !prev.right,
           jumpPressed: cur.jump && !prev.jump,
           jumpReleased: !cur.jump && prev.jump,
           grabPressed: cur.grab && !prev.grab,
@@ -383,12 +524,43 @@ window.Waddle = window.Waddle || {};
         if (p.stunTimer > 0) p.stunTimer = Math.max(0, p.stunTimer - dt);
         if (p.invulnTimer > 0) p.invulnTimer = Math.max(0, p.invulnTimer - dt);
         if (p.splatTimer > 0) p.splatTimer = Math.max(0, p.splatTimer - dt);
+        if (p.portalCooldown > 0) p.portalCooldown = Math.max(0, p.portalCooldown - dt);
 
         if (edge.emotePressed) {
           p.emoteIdx = (p.emoteIdx + 1) % W.EMOTES.length;
           p.emote = W.EMOTES[p.emoteIdx];
           p.emoteTimer = 1.6;
           this.emitSound('emote');
+        }
+
+        // Secret Easter Egg: Up Up Down Down Left Right Left Right -> big sticker hearts!
+        const dirHit = edge.upPressed
+          ? 'U'
+          : edge.downPressed
+          ? 'D'
+          : edge.leftPressed
+          ? 'L'
+          : edge.rightPressed
+          ? 'R'
+          : null;
+        if (p.secretTimer > 0) {
+          p.secretTimer -= dt;
+          if (p.secretTimer <= 0) p.secretSeq.length = 0;
+        }
+        if (dirHit) {
+          p.secretTimer = 2.5;
+          p.secretSeq.push(dirHit);
+          if (p.secretSeq.length > 8) p.secretSeq.shift();
+          if (p.secretSeq.join('') === 'UUDDLRLR') {
+            p.secretSeq.length = 0;
+            p.emote = '❤️';
+            p.emoteTimer = 5.0;
+            p.scaleX = 1.22;
+            p.scaleY = 0.82;
+            this.emitSound('secret');
+            this.spawnParticles(p.x + p.w / 2, p.y - 6, 18, W.PALETTE.heartRed, 130, 95, 5);
+            this.spawnParticles(p.x + p.w / 2, p.y - 6, 10, '#FFFFFF', 100, 70, 4);
+          }
         }
         if (p.emoteTimer > 0) {
           p.emoteTimer -= dt;
@@ -449,7 +621,7 @@ window.Waddle = window.Waddle || {};
       }
 
       // 5. Crates
-      this.updateCrates(solids, dt);
+      this.updateCrates(baseSolids, dt);
 
       // 6. Players (bottom player first if stacked)
       for (let i = 0; i < 2; i++) {
@@ -465,10 +637,20 @@ window.Waddle = window.Waddle || {};
       const prevPlayerY = [this.players[0].y, this.players[1].y];
 
       for (const i of order) {
-        this.updatePlayer(i, inputs[i] || this.emptyInput(), edges[i], solids, prevPlayerX, prevPlayerY, dt);
+        this.updatePlayer(i, inputs[i] || this.emptyInput(), edges[i], playerSolids[i], prevPlayerX, prevPlayerY, dt);
       }
 
-      // 6b. Strict post-step anti-overlap pass between the two penguins
+      // 6a. Linked Momentum Portals (for both penguins and crates!)
+      if (this.portals.length > 0) {
+        this.updatePortals(dt);
+      }
+
+      // 6b. Rope Tether & Pendulum Swing Constraint (when level has a tether!)
+      if (this.tether) {
+        this.solveTetherConstraint(inputs, edges, baseSolids, dt);
+      }
+
+      // 6c. Strict post-step anti-overlap pass between the two penguins
       const p0 = this.players[0];
       const p1 = this.players[1];
       if (
@@ -487,18 +669,18 @@ window.Waddle = window.Waddle || {};
         if (overlapX > 0 && overlapY > 4 && overlapX <= overlapY + 12) {
           const half = overlapX * 0.5 + 0.5;
           const dir = c0 <= c1 ? -1 : 1;
-          const tryMove = (pl, dx) => {
+          const tryMove = (pl, dx, idx) => {
             const test = { x: clamp(pl.x + dx, 0, this.worldW - pl.w), y: pl.y, w: pl.w, h: pl.h };
-            if (!solids.some((s) => rectsOverlap(test, s))) {
+            if (!playerSolids[idx].some((s) => rectsOverlap(test, s))) {
               pl.x = test.x;
               return true;
             }
             return false;
           };
-          const moved0 = tryMove(p0, dir * half);
-          const moved1 = tryMove(p1, -dir * half);
-          if (!moved0 && moved1) tryMove(p1, -dir * half);
-          if (!moved1 && moved0) tryMove(p0, dir * half);
+          const moved0 = tryMove(p0, dir * half, 0);
+          const moved1 = tryMove(p1, -dir * half, 1);
+          if (!moved0 && moved1) tryMove(p1, -dir * half, 1);
+          if (!moved1 && moved0) tryMove(p0, dir * half, 0);
         }
       }
 
@@ -690,9 +872,14 @@ window.Waddle = window.Waddle || {};
       }
 
       let sx, sy;
-      if (this.activeCheckpoint >= 0 && this.checkpoints[this.activeCheckpoint]) {
+      const other = this.players[1 - i];
+      if (this.tether && other && other.y < this.worldH - 40 && other.onGround) {
+        // On tethered levels, if one penguin somehow hits the abyss while the other is safe, pull them back beside their partner!
+        sx = clamp(other.x + (i === 0 ? -38 : 38), 0, this.worldW - p.w);
+        sy = other.y - 6;
+      } else if (this.activeCheckpoint >= 0 && this.checkpoints[this.activeCheckpoint]) {
         const cp = this.checkpoints[this.activeCheckpoint];
-        sx = cp.x - 18 + (i === 0 ? -16 : 16);
+        sx = clamp(cp.x - 18 + (i === 0 ? -22 : 22), 0, this.worldW - p.w);
         sy = cp.y - P.PENGUIN_H - 4;
       } else {
         sx = this.level.spawns[i].x;
@@ -710,6 +897,42 @@ window.Waddle = window.Waddle || {};
       p.splatTimer = 0.25;
       p.sliding = false;
       p.h = P.PENGUIN_H;
+    }
+
+    respawnAtCheckpoint() {
+      if (this.activeCheckpoint < 0 || !this.checkpoints[this.activeCheckpoint]) {
+        return false;
+      }
+      const cp = this.checkpoints[this.activeCheckpoint];
+      this.falls++;
+      this.emitSound('emote');
+      for (let i = 0; i < 2; i++) {
+        const p = this.players[i];
+        p.carrying = null;
+        p.carriedBy = -1;
+        p.standingOnPlayer = -1;
+        p.sliding = false;
+        p.h = P.PENGUIN_H;
+        p.x = clamp(cp.x - 18 + (i === 0 ? -22 : 22), 0, this.worldW - p.w);
+        p.y = cp.y - P.PENGUIN_H - 4;
+        p.vx = 0;
+        p.vy = 0;
+        p.tossedTimer = 0;
+        p.stunTimer = 0;
+        p.splatTimer = 0;
+        this.spawnParticles(p.x + p.w / 2, p.y + p.h / 2, 10, W.PALETTE.heartRed, 110, 60, 4.5);
+      }
+      // Also release any carried crates back to their spawn if needed
+      for (const c of this.crates) {
+        if (c.carriedBy !== -1) {
+          c.carriedBy = -1;
+          c.x = c.spawnX;
+          c.y = c.spawnY;
+          c.vx = 0;
+          c.vy = 0;
+        }
+      }
+      return true;
     }
 
     tryGrab(i) {
@@ -944,6 +1167,20 @@ window.Waddle = window.Waddle || {};
             }
           }
         }
+        // Crates can also sit on seesaws!
+        const cCx = c.x + c.w * 0.5;
+        for (const sw of this.seesaws) {
+          const relX = cCx - sw.cx;
+          if (Math.abs(relX) <= sw.halfW + 4) {
+            const surfY = sw.cy + Math.tan(sw.angle) * relX - sw.thickness * 0.5;
+            if (c.vy >= 0 && c.y + c.h >= surfY - 2 && c.y + c.h <= surfY + 18) {
+              c.y = surfY - c.h;
+              c.vy = 0;
+              c.onGround = true;
+              break;
+            }
+          }
+        }
       }
     }
 
@@ -986,15 +1223,26 @@ window.Waddle = window.Waddle || {};
         }
       }
 
-      // Belly-flop / Slide toggle (Down key or splatTimer!)
-      const wantsSlide = (!!inp.down && p.onGround && !p.carrying) || p.splatTimer > 0;
+      // Belly-flop / Slide / Anchor toggle (Down key or splatTimer!)
+      // On tethered levels, holding Down while nearly stationary anchors you firmly!
+      const wantsAnchor = !!(this.tether && inp.down && p.onGround && !p.carrying && Math.abs(p.vx) < 70 && p.splatTimer <= 0);
+      p.anchored = wantsAnchor;
+
+      const wantsSlide = (!!inp.down && p.onGround && !p.carrying && !wantsAnchor) || p.splatTimer > 0;
+      if (wantsAnchor) {
+        p.vx *= 0.65;
+        if (Math.abs(p.vx) < 8) p.vx = 0;
+      }
       if (wantsSlide && !p.sliding) {
         p.sliding = true;
         const diff = P.PENGUIN_H - P.PENGUIN_SLIDE_H;
         p.y += diff;
         p.h = P.PENGUIN_SLIDE_H;
-        if (Math.abs(p.vx) > 60 && p.splatTimer <= 0) {
-          p.vx = Math.sign(p.vx) * Math.max(Math.abs(p.vx), 270);
+        if (p.splatTimer <= 0 && Math.abs(p.vx) > 35) {
+          // One-time initial slide burst (capped cleanly, never accelerates forever!)
+          const boost = Math.min(P.SLIDE_MAX_SPEED, Math.max(Math.abs(p.vx) + 85, P.SLIDE_BOOST_SPEED));
+          p.vx = Math.sign(p.vx) * boost;
+          this.spawnParticles(p.x + p.w / 2, p.y + p.h, 6, '#FFFFFF', 90, 30, 4);
         }
       } else if (!wantsSlide && p.sliding) {
         const diff = P.PENGUIN_H - P.PENGUIN_SLIDE_H;
@@ -1008,6 +1256,7 @@ window.Waddle = window.Waddle || {};
       }
 
       const wasOnGround = p.onGround;
+      const wasOnSlope = p.onSlope;
       if (p.onGround) p.coyote = P.COYOTE_TIME;
       else p.coyote = Math.max(0, p.coyote - dt);
 
@@ -1017,33 +1266,50 @@ window.Waddle = window.Waddle || {};
       if (p.tossedTimer > 0) p.tossedTimer = Math.max(0, p.tossedTimer - dt);
 
       // Horizontal movement
-      const moveDir = p.stunTimer > 0 || p.splatTimer > 0 ? 0 : (inp.right ? 1 : 0) - (inp.left ? 1 : 0);
-      const maxSpd = p.carrying ? P.CARRY_MAX_SPEED : p.sliding ? P.SLIDE_MAX_SPEED : P.MAX_SPEED;
-      const accel = p.onGround
-        ? p.onIce
-          ? P.ICE_ACCEL
-          : p.sliding
-          ? P.ICE_ACCEL * 0.7
-          : P.MOVE_ACCEL
-        : p.tossedTimer > 0
-        ? P.AIR_ACCEL * 0.45
-        : P.AIR_ACCEL;
+      const moveDir =
+        p.stunTimer > 0 || p.splatTimer > 0 || p.anchored
+          ? 0
+          : (inp.right ? 1 : 0) - (inp.left ? 1 : 0);
+      const maxSpd = p.carrying ? P.CARRY_MAX_SPEED : P.MAX_SPEED;
 
-      if (moveDir !== 0) {
+      if (p.sliding) {
+        // When sliding on flat ground: you CANNOT accelerate indefinitely!
+        // Friction smoothly slows you to a stop unless going down a slope.
+        if (p.onSlope) {
+          const slopeSign = p.onSlope.dir === 'right' ? 1 : -1;
+          p.vx += slopeSign * P.SLOPE_SLIDE_ACCEL * dt;
+          p.vx = clamp(p.vx, -P.SLOPE_SLIDE_MAX, P.SLOPE_SLIDE_MAX);
+          p.facing = slopeSign;
+        } else {
+          // Flat slide friction (ice slides further, stone stops faster)
+          let fric = p.onIce ? P.ICE_SLIDE_FRICTION : P.SLIDE_FRICTION;
+          // Holding opposite direction gently brakes faster
+          if (moveDir !== 0 && Math.sign(p.vx) === -moveDir) {
+            fric *= 2.1;
+          }
+          const drop = fric * dt;
+          if (Math.abs(p.vx) <= drop) p.vx = 0;
+          else p.vx -= Math.sign(p.vx) * drop;
+        }
+      } else if (moveDir !== 0) {
+        const prevSpeed = Math.abs(p.vx);
+        const accel = p.onGround
+          ? p.onIce
+            ? P.ICE_ACCEL
+            : P.MOVE_ACCEL
+          : p.tossedTimer > 0
+          ? P.AIR_ACCEL * 0.45
+          : P.AIR_ACCEL;
         p.facing = moveDir;
         p.vx += moveDir * accel * dt;
-        if (p.tossedTimer <= 0 && !p.sliding) {
-          p.vx = clamp(p.vx, -maxSpd, maxSpd);
-        } else {
-          p.vx = clamp(p.vx, -Math.max(maxSpd, Math.abs(p.vx)), Math.max(maxSpd, Math.abs(p.vx)));
-        }
-        if (p.onGround && !p.sliding) p.waddlePhase += dt * 13;
+        // Never accelerate past maxSpd on your own; in mid-air only preserve existing higher speed (e.g. slope launch or toss)
+        const cap = !p.onGround ? Math.max(maxSpd, prevSpeed) : maxSpd;
+        p.vx = clamp(p.vx, -cap, cap);
+        if (p.onGround) p.waddlePhase += dt * 13;
       } else {
         const fric = p.onGround
           ? p.onIce
             ? P.ICE_FRICTION
-            : p.sliding
-            ? P.SLIDE_FRICTION
             : P.GROUND_FRICTION
           : P.AIR_FRICTION;
         const drop = fric * dt;
@@ -1054,6 +1320,7 @@ window.Waddle = window.Waddle || {};
 
       // Jump
       if (p.jumpBuffer > 0 && p.coyote > 0 && p.stunTimer <= 0) {
+        p.anchored = false;
         // Stand up cleanly on jump
         if (p.sliding) {
           const diff = P.PENGUIN_H - P.PENGUIN_SLIDE_H;
@@ -1086,7 +1353,23 @@ window.Waddle = window.Waddle || {};
         p.vy *= 0.55;
       }
 
+      // Gravity + Penguin Flap-Glide! (Hold Jump while falling to frantically flap & slow descent!)
+      p.flapping = false;
       p.vy = Math.min(P.MAX_FALL, p.vy + P.GRAVITY * dt);
+      if (!p.onGround && p.vy > 30 && inp.jump && p.stunTimer <= 0 && !p.sliding) {
+        p.flapping = true;
+        if (p.vy > P.FLAP_MAX_FALL) {
+          p.vy = Math.max(P.FLAP_MAX_FALL, p.vy - P.FLAP_DRAG * dt);
+        }
+        p.flapSoundTimer -= dt;
+        if (p.flapSoundTimer <= 0) {
+          p.flapSoundTimer = 0.16;
+          this.emitSound('flap');
+          this.spawnParticles(p.x + p.w / 2, p.y + p.h * 0.65, 2, 'rgba(255,255,255,0.85)', 55, -20, 3);
+        }
+      } else {
+        p.flapSoundTimer = 0;
+      }
 
       const crateSolids = this.crates
         .filter((c) => c.carriedBy === -1)
@@ -1193,6 +1476,8 @@ window.Waddle = window.Waddle || {};
       p.y += p.vy * dt;
       p.onGround = false;
       p.onIce = false;
+      p.onSlope = null;
+      p.slopeAngle = 0;
       p.standingOnPlayer = -1;
 
       for (const s of solids) {
@@ -1227,6 +1512,85 @@ window.Waddle = window.Waddle || {};
           } else if (p.vy < 0) {
             p.y = s.y + s.h;
             p.vy = 0;
+          }
+        }
+      }
+
+      // Slopes (icy & stone downhill/uphill ramps!)
+      const pCx = p.x + p.w * 0.5;
+      for (const sl of this.slopes) {
+        if (pCx >= sl.x - 4 && pCx <= sl.x + sl.w + 4) {
+          const t = clamp((pCx - sl.x) / sl.w, 0, 1);
+          const surfY = sl.dir === 'right' ? sl.y + t * sl.h : sl.y + (1 - t) * sl.h;
+          const bottom = p.y + p.h;
+          const stickSnap = wasOnSlope === sl ? 18 : 12;
+          if (p.vy >= 0 && bottom >= surfY - 2 && prevBottom <= surfY + stickSnap && bottom <= sl.y + sl.h + 18) {
+            p.y = surfY - p.h;
+            p.vy = 0;
+            p.onGround = true;
+            p.onIce = sl.style === 'ice';
+            p.onSlope = sl;
+            p.slopeAngle = Math.atan2(sl.h, sl.w) * (sl.dir === 'right' ? 1 : -1);
+            p.tossedTimer = 0;
+            break;
+          }
+        }
+      }
+
+      // Catapult Seesaws!
+      for (const sw of this.seesaws) {
+        const relX = pCx - sw.cx;
+        if (Math.abs(relX) <= sw.halfW + 6) {
+          const surfY = sw.cy + Math.tan(sw.angle) * relX - sw.thickness * 0.5;
+          const bottom = p.y + p.h;
+          if (p.vy >= 0 && bottom >= surfY - 3 && prevBottom <= surfY + 18) {
+            // Heavy drop or jump slam onto one side catapults whoever is on the opposite end!
+            if (!wasOnGround && impactVy > 220 && Math.abs(relX) > 20) {
+              const slamSide = Math.sign(relX);
+              const slamPower = clamp(impactVy / 540, 0.96, 1.16);
+              sw.angVel += slamSide * 6.0;
+              this.emitSound('boing');
+              this.spawnParticles(pCx, surfY, 14, '#FFD15C', 150, 90, 5);
+              // Launch any partner or crate standing on the opposite end UP and OUTWARD!
+              for (const target of this.players) {
+                if (target.id === p.id || target.carriedBy !== -1) continue;
+                const tRelX = target.x + target.w * 0.5 - sw.cx;
+                if (Math.sign(tRelX) === -slamSide && Math.abs(tRelX) <= sw.halfW + 18) {
+                  const tSurfY = sw.cy + Math.tan(sw.angle) * tRelX - sw.thickness * 0.5;
+                  if (Math.abs(target.y + target.h - tSurfY) < 42) {
+                    const leverage = clamp(Math.abs(tRelX) / sw.halfW, 0.6, 1);
+                    target.vy = clamp(-990 * (0.9 + 0.16 * leverage) * slamPower, -1160, -960);
+                    target.vx = -slamSide * 235;
+                    target.onGround = false;
+                    target.tossedTimer = 0.65;
+                    target.scaleX = 0.74;
+                    target.scaleY = 1.34;
+                    target.emote = '❗';
+                    target.emoteTimer = 0.9;
+                    this.spawnParticles(target.x + target.w / 2, target.y + target.h, 14, '#FF5E7E', 150, 100, 5);
+                  }
+                }
+              }
+              for (const cr of this.crates) {
+                if (cr.carriedBy !== -1) continue;
+                const cRelX = cr.x + cr.w * 0.5 - sw.cx;
+                if (Math.sign(cRelX) === -slamSide && Math.abs(cRelX) <= sw.halfW + 18) {
+                  const cSurfY = sw.cy + Math.tan(sw.angle) * cRelX - sw.thickness * 0.5;
+                  if (Math.abs(cr.y + cr.h - cSurfY) < 42) {
+                    cr.vy = clamp(-940 * slamPower, -1080, -880);
+                    cr.vx = -slamSide * 210;
+                    cr.onGround = false;
+                  }
+                }
+              }
+            }
+
+            p.y = surfY - p.h;
+            p.vy = 0;
+            p.onGround = true;
+            p.slopeAngle = sw.angle;
+            p.tossedTimer = 0;
+            break;
           }
         }
       }
@@ -1283,6 +1647,214 @@ window.Waddle = window.Waddle || {};
       }
     }
 
+    updateSeesaws(dt) {
+      for (const sw of this.seesaws) {
+        let torque = 0;
+        for (const p of this.players) {
+          if (p.carriedBy !== -1 || !p.onGround) continue;
+          const relX = p.x + p.w * 0.5 - sw.cx;
+          if (Math.abs(relX) <= sw.halfW + 6) {
+            const surfY = sw.cy + Math.tan(sw.angle) * relX - sw.thickness * 0.5;
+            if (Math.abs(p.y + p.h - surfY) < 16) {
+              torque += (relX / sw.halfW) * 2.6;
+            }
+          }
+        }
+        for (const c of this.crates) {
+          if (c.carriedBy !== -1 || !c.onGround) continue;
+          const relX = c.x + c.w * 0.5 - sw.cx;
+          if (Math.abs(relX) <= sw.halfW + 6) {
+            const surfY = sw.cy + Math.tan(sw.angle) * relX - sw.thickness * 0.5;
+            if (Math.abs(c.y + c.h - surfY) < 16) {
+              torque += (relX / sw.halfW) * 2.0;
+            }
+          }
+        }
+        // Gentle centering spring when empty
+        const spring = -sw.angle * 1.4;
+        sw.angVel += (torque + spring) * dt;
+        sw.angVel *= Math.pow(0.08, dt); // Smooth damping
+        sw.angle += sw.angVel * dt;
+        if (sw.angle > sw.maxAngle) {
+          sw.angle = sw.maxAngle;
+          if (sw.angVel > 0) sw.angVel = 0;
+        } else if (sw.angle < -sw.maxAngle) {
+          sw.angle = -sw.maxAngle;
+          if (sw.angVel < 0) sw.angVel = 0;
+        }
+      }
+    }
+
+    updatePortals(dt) {
+      for (const c of this.crates) {
+        if (c.portalCooldown > 0) c.portalCooldown = Math.max(0, c.portalCooldown - dt);
+      }
+
+      const teleportEntity = (ent, isPlayer) => {
+        if (ent.portalCooldown > 0 || ent.carriedBy !== -1) return;
+        for (const pt of this.portals) {
+          if (!rectsOverlap(ent, pt)) continue;
+          const dest = this.portals.find((o) => o.id === pt.pairId);
+          if (!dest) continue;
+
+          // Preserve entry momentum with a punchy minimum boost so portal launches feel great!
+          const entrySpeed = Math.hypot(ent.vx, ent.vy);
+          const minOut = dest.exitDir === 'right' || dest.exitDir === 'left' ? 430 : 320;
+          const outSpeed = clamp(Math.max(entrySpeed * 1.15, minOut), minOut, 840);
+
+          let ox = dest.x + dest.w * 0.5 - ent.w * 0.5;
+          let oy = dest.y + dest.h * 0.5 - ent.h * 0.5;
+          if (dest.exitDir === 'right') {
+            ox = dest.x + dest.w + 4;
+            ent.vx = outSpeed;
+            ent.vy = Math.min(-220, ent.vy * 0.25);
+            if (isPlayer) ent.facing = 1;
+          } else if (dest.exitDir === 'left') {
+            ox = dest.x - ent.w - 4;
+            ent.vx = -outSpeed;
+            ent.vy = Math.min(-220, ent.vy * 0.25);
+            if (isPlayer) ent.facing = -1;
+          } else if (dest.exitDir === 'up') {
+            oy = dest.y - ent.h - 4;
+            ent.vx = ent.vx * 0.35;
+            ent.vy = -Math.max(outSpeed, 560);
+          } else {
+            oy = dest.y + dest.h + 4;
+            ent.vx = ent.vx * 0.35;
+            ent.vy = outSpeed;
+          }
+
+          ent.x = clamp(ox, 0, this.worldW - ent.w);
+          ent.y = oy;
+          ent.portalCooldown = 0.34;
+          ent.onGround = false;
+          if (isPlayer) {
+            ent.tossedTimer = 0.35;
+            ent.scaleX = 0.78;
+            ent.scaleY = 1.24;
+          }
+          this.emitSound('portal');
+          this.spawnParticles(pt.x + pt.w / 2, pt.y + pt.h / 2, 12, pt.color, 130, 40, 5);
+          this.spawnParticles(dest.x + dest.w / 2, dest.y + dest.h / 2, 14, dest.color, 150, 60, 5);
+          break;
+        }
+      };
+
+      for (const p of this.players) teleportEntity(p, true);
+      for (const c of this.crates) teleportEntity(c, false);
+    }
+
+    solveTetherConstraint(inputs, edges, solids, dt) {
+      const p0 = this.players[0];
+      const p1 = this.players[1];
+      p0.swinging = false;
+      p1.swinging = false;
+      this.tether.taut = false;
+
+      if (p0.carriedBy !== -1 || p1.carriedBy !== -1) {
+        this.tether.ratio = 0;
+        return;
+      }
+
+      const c0x = p0.x + p0.w * 0.5;
+      const c0y = p0.y + p0.h * 0.5;
+      const c1x = p1.x + p1.w * 0.5;
+      const c1y = p1.y + p1.h * 0.5;
+
+      const dx = c1x - c0x;
+      const dy = c1y - c0y;
+      const dist = Math.hypot(dx, dy) || 0.001;
+      const maxLen = this.tether.length;
+      this.tether.ratio = Math.min(1.2, dist / maxLen);
+
+      if (dist <= maxLen - 2) return;
+
+      const nx = dx / dist;
+      const ny = dy / dist;
+      this.tether.taut = true;
+
+      // Determine relative inverse masses (anchored = immovable rock, grounded = heavy, airborne = light)
+      let w0 = p0.anchored ? 0 : p0.onGround ? 0.22 : 1.0;
+      let w1 = p1.anchored ? 0 : p1.onGround ? 0.22 : 1.0;
+      if (w0 === 0 && w1 === 0) {
+        w0 = 0.5;
+        w1 = 0.5;
+      }
+      const wSum = w0 + w1;
+
+      // Mark airborne swinging penguin(s) & apply tangential swing pump + swing-jump!
+      const applySwingControls = (p, idx, ropeNx, ropeNy) => {
+        if (p.onGround || p.stunTimer > 0) return;
+        p.swinging = true;
+        const inp = inputs[idx] || this.emptyInput();
+        const edge = edges[idx];
+        const move = (inp.right ? 1 : 0) - (inp.left ? 1 : 0);
+
+        // Tangent perpendicular to rope (pointing roughly right)
+        let tx = -ropeNy;
+        let ty = ropeNx;
+        if (tx < 0) {
+          tx = -tx;
+          ty = -ty;
+        }
+        if (move !== 0) {
+          p.facing = move;
+          p.vx += tx * move * P.SWING_PUMP * dt;
+          p.vy += ty * move * P.SWING_PUMP * dt;
+        }
+
+        // Swing-jump launch! Lets a swinging penguin fling off the arc onto ledges
+        if (edge && edge.jumpPressed) {
+          p.vy = Math.min(p.vy, P.SWING_JUMP_VY);
+          p.vx += move * 115;
+          p.scaleX = 0.82;
+          p.scaleY = 1.22;
+          this.emitSound('jump');
+          this.spawnParticles(p.x + p.w / 2, p.y + p.h, 6, '#FFFFFF', 85, 30, 4);
+        }
+      };
+
+      // Note: (nx, ny) points from p0 -> p1
+      applySwingControls(p0, 0, nx, ny);
+      applySwingControls(p1, 1, -nx, -ny);
+
+      // Positional pull back to maxLen (respecting solid geometry)
+      const excess = dist - maxLen;
+      if (excess > 0) {
+        const moveSafe = (p, mx, my) => {
+          if (Math.abs(mx) > 0.01) {
+            const nextX = clamp(p.x + mx, 0, this.worldW - p.w);
+            const testX = { x: nextX, y: p.y, w: p.w, h: p.h };
+            if (!solids.some((s) => rectsOverlap(testX, s))) {
+              p.x = nextX;
+            }
+          }
+          if (Math.abs(my) > 0.01) {
+            const nextY = p.y + my;
+            const testY = { x: p.x, y: nextY, w: p.w, h: p.h };
+            if (!solids.some((s) => rectsOverlap(testY, s))) {
+              p.y = nextY;
+            }
+          }
+        };
+
+        moveSafe(p0, nx * excess * (w0 / wSum), ny * excess * (w0 / wSum));
+        moveSafe(p1, -nx * excess * (w1 / wSum), -ny * excess * (w1 / wSum));
+      }
+
+      // Velocity constraint: cancel outward radial separation so gravity converts cleanly into pendulum swing!
+      const relVx = p1.vx - p0.vx;
+      const relVy = p1.vy - p0.vy;
+      const relDotN = relVx * nx + relVy * ny;
+      if (relDotN > 0) {
+        const impulse = relDotN / wSum;
+        p0.vx += nx * impulse * w0;
+        p0.vy += ny * impulse * w0;
+        p1.vx -= nx * impulse * w1;
+        p1.vy -= ny * impulse * w1;
+      }
+    }
+
     getSnapshot() {
       return {
         levelIndex: this.levelIndex,
@@ -1302,6 +1874,10 @@ window.Waddle = window.Waddle || {};
           onGround: p.onGround,
           onIce: p.onIce,
           sliding: p.sliding,
+          anchored: p.anchored,
+          swinging: p.swinging,
+          flapping: p.flapping,
+          slopeAngle: Math.round(p.slopeAngle * 100) / 100,
           splatTimer: Math.round(p.splatTimer * 100) / 100,
           stunTimer: Math.round(p.stunTimer * 100) / 100,
           invulnTimer: Math.round(p.invulnTimer * 100) / 100,
@@ -1349,6 +1925,8 @@ window.Waddle = window.Waddle || {};
         })),
         checkpoints: this.checkpoints.map((cp) => cp.reached),
         keys: this.keys.map((k) => k.collected),
+        seesaws: this.seesaws.map((sw) => Math.round(sw.angle * 1000) / 1000),
+        tether: this.tether ? { taut: this.tether.taut, ratio: Math.round(this.tether.ratio * 100) / 100 } : null,
       };
     }
 
@@ -1373,6 +1951,15 @@ window.Waddle = window.Waddle || {};
       for (let i = 0; i < this.hazards.length; i++) if (snap.hazards[i]) Object.assign(this.hazards[i], snap.hazards[i]);
       for (let i = 0; i < this.checkpoints.length; i++) if (snap.checkpoints[i] !== undefined) this.checkpoints[i].reached = snap.checkpoints[i];
       for (let i = 0; i < this.keys.length; i++) if (snap.keys[i] !== undefined) this.keys[i].collected = snap.keys[i];
+      if (snap.seesaws) {
+        for (let i = 0; i < this.seesaws.length; i++) {
+          if (snap.seesaws[i] !== undefined) this.seesaws[i].angle = snap.seesaws[i];
+        }
+      }
+      if (this.tether && snap.tether) {
+        this.tether.taut = snap.tether.taut;
+        this.tether.ratio = snap.tether.ratio;
+      }
     }
   }
 
