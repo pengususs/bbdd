@@ -8,8 +8,10 @@ window.Waddle = window.Waddle || {};
   W.PHYSICS = {
     GRAVITY: 1450,
     MAX_FALL: 820,
-    FLAP_MAX_FALL: 165,
-    FLAP_DRAG: 2600,
+    FLAP_MAX_FALL: 215,
+    FLAP_DRAG: 2400,
+    FLAP_MAX_TIME: 0.65,
+    FLAP_AIR_SPEED: 195,
     MOVE_ACCEL: 2450,
     AIR_ACCEL: 1750,
     ICE_ACCEL: 920,

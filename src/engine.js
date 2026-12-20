@@ -96,7 +96,9 @@ window.Waddle = window.Waddle || {};
         sliding: false,
         anchored: false,
         swinging: false,
+        canSwingJump: true,
         flapping: false,
+        flapTimer: 0,
         flapSoundTimer: 0,
         slopeAngle: 0,
         onSlope: null,
@@ -1223,12 +1225,16 @@ window.Waddle = window.Waddle || {};
         }
       }
 
+      const wasOnGround = p.onGround;
+      const wasOnSlope = p.onSlope;
+
       // Belly-flop / Slide / Anchor toggle (Down key or splatTimer!)
       // On tethered levels, holding Down while nearly stationary anchors you firmly!
-      const wantsAnchor = !!(this.tether && inp.down && p.onGround && !p.carrying && Math.abs(p.vx) < 70 && p.splatTimer <= 0);
+      const onSurface = p.onGround || !!wasOnSlope;
+      const wantsAnchor = !!(this.tether && inp.down && onSurface && !p.carrying && Math.abs(p.vx) < 70 && p.splatTimer <= 0 && !wasOnSlope);
       p.anchored = wantsAnchor;
 
-      const wantsSlide = (!!inp.down && p.onGround && !p.carrying && !wantsAnchor) || p.splatTimer > 0;
+      const wantsSlide = (!!inp.down && onSurface && !p.carrying && !wantsAnchor) || p.splatTimer > 0;
       if (wantsAnchor) {
         p.vx *= 0.65;
         if (Math.abs(p.vx) < 8) p.vx = 0;
@@ -1238,11 +1244,19 @@ window.Waddle = window.Waddle || {};
         const diff = P.PENGUIN_H - P.PENGUIN_SLIDE_H;
         p.y += diff;
         p.h = P.PENGUIN_SLIDE_H;
-        if (p.splatTimer <= 0 && Math.abs(p.vx) > 35) {
-          // One-time initial slide burst (capped cleanly, never accelerates forever!)
-          const boost = Math.min(P.SLIDE_MAX_SPEED, Math.max(Math.abs(p.vx) + 85, P.SLIDE_BOOST_SPEED));
-          p.vx = Math.sign(p.vx) * boost;
-          this.spawnParticles(p.x + p.w / 2, p.y + p.h, 6, '#FFFFFF', 90, 30, 4);
+        if (p.splatTimer <= 0) {
+          if (wasOnSlope) {
+            // Immediately kick off downhill when pressing Down on a slope!
+            const slopeSign = wasOnSlope.dir === 'right' ? 1 : -1;
+            p.vx = slopeSign * Math.max(Math.abs(p.vx) + 70, 220);
+            p.facing = slopeSign;
+            this.spawnParticles(p.x + p.w / 2, p.y + p.h, 6, '#FFFFFF', 90, 30, 4);
+          } else if (Math.abs(p.vx) > 35) {
+            // One-time initial slide burst on flat ground (capped cleanly, never accelerates forever!)
+            const boost = Math.min(P.SLIDE_MAX_SPEED, Math.max(Math.abs(p.vx) + 85, P.SLIDE_BOOST_SPEED));
+            p.vx = Math.sign(p.vx) * boost;
+            this.spawnParticles(p.x + p.w / 2, p.y + p.h, 6, '#FFFFFF', 90, 30, 4);
+          }
         }
       } else if (!wantsSlide && p.sliding) {
         const diff = P.PENGUIN_H - P.PENGUIN_SLIDE_H;
@@ -1255,10 +1269,13 @@ window.Waddle = window.Waddle || {};
         }
       }
 
-      const wasOnGround = p.onGround;
-      const wasOnSlope = p.onSlope;
-      if (p.onGround) p.coyote = P.COYOTE_TIME;
-      else p.coyote = Math.max(0, p.coyote - dt);
+      if (p.onGround) {
+        p.coyote = P.COYOTE_TIME;
+        p.flapTimer = P.FLAP_MAX_TIME;
+        p.canSwingJump = true;
+      } else {
+        p.coyote = Math.max(0, p.coyote - dt);
+      }
 
       if (edge.jumpPressed && p.stunTimer <= 0) p.jumpBuffer = P.JUMP_BUFFER;
       else p.jumpBuffer = Math.max(0, p.jumpBuffer - dt);
@@ -1353,13 +1370,18 @@ window.Waddle = window.Waddle || {};
         p.vy *= 0.55;
       }
 
-      // Gravity + Penguin Flap-Glide! (Hold Jump while falling to frantically flap & slow descent!)
+      // Gravity + Penguin Flap-Glide! (Short 0.65s stamina burst to air-brake & adjust landings—not infinite flight!)
       p.flapping = false;
       p.vy = Math.min(P.MAX_FALL, p.vy + P.GRAVITY * dt);
-      if (!p.onGround && p.vy > 30 && inp.jump && p.stunTimer <= 0 && !p.sliding) {
+      if (!p.onGround && p.vy > 30 && inp.jump && p.flapTimer > 0 && p.stunTimer <= 0 && !p.sliding) {
         p.flapping = true;
+        p.flapTimer = Math.max(0, p.flapTimer - dt);
         if (p.vy > P.FLAP_MAX_FALL) {
           p.vy = Math.max(P.FLAP_MAX_FALL, p.vy - P.FLAP_DRAG * dt);
+        }
+        // Gently air-brake horizontal speed while flapping (unless launched fast off a slope/portal)
+        if (p.tossedTimer <= 0 && Math.abs(p.vx) > P.FLAP_AIR_SPEED) {
+          p.vx = Math.sign(p.vx) * Math.max(P.FLAP_AIR_SPEED, Math.abs(p.vx) - 420 * dt);
         }
         p.flapSoundTimer -= dt;
         if (p.flapSoundTimer <= 0) {
@@ -1387,6 +1409,8 @@ window.Waddle = window.Waddle || {};
 
       for (const s of solids) {
         if (rectsOverlap(p, s)) {
+          // Ignore tiny floor-seam overlaps (e.g. stepping from a flat ridge onto an adjacent slope!)
+          if (p.y + p.h <= s.y + 10) continue;
           if (p.vx > 0) p.x = s.x - p.w;
           else if (p.vx < 0) p.x = s.x + s.w;
           p.vx = 0;
@@ -1516,15 +1540,21 @@ window.Waddle = window.Waddle || {};
         }
       }
 
-      // Slopes (icy & stone downhill/uphill ramps!)
+      // Slopes (icy & stone downhill/uphill ramps — smooth adhesion at all slide speeds!)
       const pCx = p.x + p.w * 0.5;
       for (const sl of this.slopes) {
-        if (pCx >= sl.x - 4 && pCx <= sl.x + sl.w + 4) {
+        if (pCx >= sl.x - 6 && pCx <= sl.x + sl.w + 6) {
           const t = clamp((pCx - sl.x) / sl.w, 0, 1);
           const surfY = sl.dir === 'right' ? sl.y + t * sl.h : sl.y + (1 - t) * sl.h;
           const bottom = p.y + p.h;
-          const stickSnap = wasOnSlope === sl ? 18 : 12;
-          if (p.vy >= 0 && bottom >= surfY - 2 && prevBottom <= surfY + stickSnap && bottom <= sl.y + sl.h + 18) {
+          const stickAbove = wasOnSlope === sl ? 22 : 6;
+          const stickBelow = wasOnSlope === sl ? 26 : 16;
+          if (
+            p.vy >= 0 &&
+            bottom >= surfY - stickAbove &&
+            prevBottom <= surfY + stickBelow &&
+            bottom <= sl.y + sl.h + 20
+          ) {
             p.y = surfY - p.h;
             p.vy = 0;
             p.onGround = true;
@@ -1803,8 +1833,9 @@ window.Waddle = window.Waddle || {};
           p.vy += ty * move * P.SWING_PUMP * dt;
         }
 
-        // Swing-jump launch! Lets a swinging penguin fling off the arc onto ledges
-        if (edge && edge.jumpPressed) {
+        // Swing-jump launch! One launch per airborne swing (resets on landing)
+        if (edge && edge.jumpPressed && p.canSwingJump) {
+          p.canSwingJump = false;
           p.vy = Math.min(p.vy, P.SWING_JUMP_VY);
           p.vx += move * 115;
           p.scaleX = 0.82;
@@ -1877,6 +1908,7 @@ window.Waddle = window.Waddle || {};
           anchored: p.anchored,
           swinging: p.swinging,
           flapping: p.flapping,
+          flapTimer: Math.round(p.flapTimer * 100) / 100,
           slopeAngle: Math.round(p.slopeAngle * 100) / 100,
           splatTimer: Math.round(p.splatTimer * 100) / 100,
           stunTimer: Math.round(p.stunTimer * 100) / 100,

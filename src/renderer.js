@@ -1105,6 +1105,19 @@ window.Waddle = window.Waddle || {};
 
       ctx.restore();
 
+      // Tiny flap stamina bar beneath feet ONLY while flapping!
+      if (p.flapping && p.flapTimer > 0) {
+        const ratio = clamp(p.flapTimer / P.FLAP_MAX_TIME, 0, 1);
+        ctx.save();
+        roundRectPath(ctx, cx - 15, bottomY + 5, 30, 5, 2.5);
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
+        ctx.fill();
+        roundRectPath(ctx, cx - 15, bottomY + 5, 30 * ratio, 5, 2.5);
+        ctx.fillStyle = '#9AD8FA';
+        ctx.fill();
+        ctx.restore();
+      }
+
       // Sticker Hearts / Emotes / Crisp Pill Tag
       ctx.save();
       if (p.emote === '❤️' && p.emoteTimer > 0) {

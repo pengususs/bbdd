@@ -20,31 +20,31 @@ window.Waddle = window.Waddle || {};
         // Start deck
         { x: 0, y: 600, w: 300, h: 80, style: 'stone' },
         // High ledge (135px up — stack or toss!)
-        { x: 320, y: 465, w: 220, h: 215, style: 'ice' },
-        // Mid checkpoint island after crumble gap
-        { x: 760, y: 465, w: 240, h: 215, style: 'stone' },
+        { x: 320, y: 465, w: 200, h: 215, style: 'ice' },
+        // Mid checkpoint island (270px gap — must use crumbling ice!)
+        { x: 790, y: 465, w: 220, h: 215, style: 'stone' },
         // Slippery ice bridge deck
-        { x: 1120, y: 420, w: 210, h: 26, style: 'ice' },
+        { x: 1130, y: 420, w: 210, h: 26, style: 'ice' },
         // Catch platform below ice deck (punishing drop, not instant death!)
-        { x: 1050, y: 585, w: 260, h: 95, style: 'stone' },
+        { x: 1050, y: 585, w: 270, h: 95, style: 'stone' },
         // Final goal plateau
-        { x: 1410, y: 315, w: 270, h: 365, style: 'stone' },
+        { x: 1420, y: 315, w: 260, h: 365, style: 'stone' },
       ],
       crumbles: [
-        { x: 600, y: 465, w: 96, h: 20 },
+        { x: 605, y: 465, w: 96, h: 20 },
       ],
       bouncers: [
-        // Positioned clear of the overhead ice deck (x: 1120..1330) so you bounce cleanly up!
-        { x: 1056, y: 569, w: 56, h: 16, power: -780 },
+        // Positioned clear of the overhead ice deck (x: 1130..1340) so you bounce cleanly up!
+        { x: 1058, y: 569, w: 56, h: 16, power: -780 },
       ],
       buttons: [
         { x: 380, y: 453, w: 46, color: 'coral', latch: true },
         // Timed button on mid island extends final helper step
-        { x: 920, y: 453, w: 46, color: 'mint', duration: 6.5 },
+        { x: 935, y: 453, w: 46, color: 'mint', duration: 6.5 },
       ],
       gates: [
         { x: 210, y: 530, w: 110, h: 20, color: 'coral', kind: 'bridge' },
-        { x: 1330, y: 375, w: 80, h: 20, color: 'mint', kind: 'bridge' },
+        { x: 1340, y: 375, w: 80, h: 20, color: 'mint', kind: 'bridge' },
       ],
       lifts: [],
       crates: [],
@@ -282,8 +282,8 @@ window.Waddle = window.Waddle || {};
       solids: [
         // SECTION 1: Base Glacier
         { x: 0, y: 1180, w: 300, h: 80, style: 'stone' },
-        { x: 560, y: 1160, w: 300, h: 100, style: 'ice' },
-        { x: 1030, y: 1110, w: 280, h: 150, style: 'stone' }, // Checkpoint 1
+        { x: 560, y: 1160, w: 255, h: 100, style: 'ice' },
+        { x: 1045, y: 1110, w: 265, h: 150, style: 'stone' }, // Checkpoint 1 (230px + 50px up — must use crumble!)
 
         // SECTION 2: The Bumper Tower (climbing up right -> left)
         { x: 1430, y: 1020, w: 220, h: 24, style: 'ice' },
@@ -301,7 +301,7 @@ window.Waddle = window.Waddle || {};
         { x: 1060, y: 230, w: 340, h: 30, style: 'stone' }, // Goal Summit!
       ],
       crumbles: [
-        { x: 905, y: 1135, w: 94, h: 20, shakeDur: 0.7 },
+        { x: 885, y: 1135, w: 94, h: 20, shakeDur: 0.7 },
         { x: 840, y: 265, w: 88, h: 20, shakeDur: 0.65 },
         { x: 950, y: 248, w: 88, h: 20, shakeDur: 0.65 },
       ],
@@ -403,72 +403,70 @@ window.Waddle = window.Waddle || {};
     },
 
     // =========================================================================
-    // LEVEL 7: Flutter Canyon (1840 x 1260 — Flap-Glide & Zig-Zag Slopes!)
+    // LEVEL 7: Flutter Canyon (2260 x 960 — Clean Slopes, Canyon & Crate Lift!)
     // =========================================================================
     {
       id: 7,
       name: 'Flutter Canyon',
-      hint: 'Hold Jump while falling to flap-glide through the canyon bumpers! Ride the zig-zag ice slopes, then weigh down the lift.',
+      hint: 'Belly-slide down the ice slope to launch across the canyon, weigh down the lift with the crate, then cross the crumbling stones!',
       theme: 'aurora',
-      width: 1840,
-      height: 1260,
+      width: 2260,
+      height: 960,
       spawns: [
-        { x: 54, y: 212 },
-        { x: 118, y: 212 },
+        { x: 54, y: 252 },
+        { x: 118, y: 252 },
       ],
       solids: [
         // High left canyon rim
-        { x: 0, y: 260, w: 260, h: 1000, style: 'stone' },
-        // Mid-canyon landing rim (Checkpoint 1)
-        { x: 600, y: 440, w: 300, h: 28, style: 'stone' },
-        // Right turn deck after Slope 1
-        { x: 1260, y: 650, w: 320, h: 28, style: 'ice' },
-        // Lower bowl (Checkpoint 2 + Crate & Mint Button)
-        { x: 520, y: 860, w: 420, h: 400, style: 'stone' },
-        // Mid climb deck after Mint Lift
-        { x: 1040, y: 600, w: 190, h: 24, style: 'stone' },
+        { x: 0, y: 300, w: 240, h: 660, style: 'stone' },
+        // Solid base beneath Slope 1
+        { x: 240, y: 460, w: 280, h: 500, style: 'stone' },
+        // Mid-canyon Checkpoint 1 island (250px launch gap!)
+        { x: 770, y: 480, w: 270, h: 480, style: 'stone' },
+        // Solid base beneath Slope 2
+        { x: 1040, y: 640, w: 240, h: 320, style: 'stone' },
+        // Crate & Lift Bowl (Checkpoint 2)
+        { x: 1280, y: 640, w: 340, h: 320, style: 'stone' },
         // Final goal cliff
-        { x: 1540, y: 420, w: 300, h: 840, style: 'stone' },
+        { x: 2050, y: 370, w: 210, h: 590, style: 'stone' },
       ],
       slopes: [
-        // Zig right downhill
-        { x: 900, y: 440, w: 320, h: 185, dir: 'right', style: 'ice' },
-        // Zag left downhill into lower bowl!
-        { x: 940, y: 680, w: 320, h: 180, dir: 'left', style: 'ice' },
+        { x: 240, y: 300, w: 280, h: 160, dir: 'right', style: 'ice' },
+        { x: 1040, y: 480, w: 240, h: 160, dir: 'right', style: 'ice' },
       ],
       crumbles: [
-        { x: 1270, y: 495, w: 92, h: 20, shakeDur: 0.7 },
-        { x: 1405, y: 455, w: 92, h: 20, shakeDur: 0.7 },
+        { x: 1765, y: 415, w: 92, h: 20, shakeDur: 0.7 },
+        { x: 1915, y: 390, w: 92, h: 20, shakeDur: 0.7 },
       ],
-      bouncers: [
-        { x: 1110, y: 584, w: 58, h: 16, power: -760 },
-      ],
+      bouncers: [],
       buttons: [
-        { x: 640, y: 848, w: 46, color: 'mint', latch: false },
+        // Hold button in bowl raises the open-sky Mint Lift!
+        { x: 1500, y: 628, w: 46, color: 'mint', latch: false },
       ],
       gates: [],
       lifts: [
-        { x1: 938, y1: 840, x2: 938, y2: 604, w: 94, h: 20, color: 'mint', speed: 165 },
+        // Completely unobstructed open sky above!
+        { x1: 1640, y1: 620, x2: 1640, y2: 420, w: 94, h: 20, color: 'mint', speed: 165 },
       ],
       crates: [
-        { x: 750, y: 822 },
+        { x: 1410, y: 602 },
       ],
       hazards: [
-        // Mid-air canyon bumpers (flap-glide smoothly between them!)
-        { x1: 420, y1: 230, x2: 420, y2: 430, r: 17, speed: 135 },
-        // Bumper patrolling lower bowl
-        { x1: 550, y1: 822, x2: 880, y2: 822, r: 16, speed: 155 },
-        // Bumper guarding final crumble gap
-        { x1: 1340, y1: 370, x2: 1510, y2: 370, r: 16, speed: 145 },
+        // Mid-air canyon bumper between Slope 1 and Checkpoint 1
+        { x1: 645, y1: 310, x2: 645, y2: 470, r: 17, speed: 125 },
+        // Bumper patrolling Crate Bowl
+        { x1: 1330, y1: 602, x2: 1570, y2: 602, r: 16, speed: 145 },
+        // Vertical bumper between crumbling stones
+        { x1: 1885, y1: 285, x2: 1885, y2: 395, r: 16, speed: 120 },
       ],
       checkpoints: [
-        { x: 740, y: 440 },
-        { x: 580, y: 860 },
+        { x: 900, y: 480 },
+        { x: 1320, y: 640 },
       ],
       keys: [
-        { x: 1450, y: 410 },
+        { x: 1960, y: 345 },
       ],
-      goal: { x: 1680, y: 346, w: 82, h: 74 },
+      goal: { x: 2125, y: 296, w: 82, h: 74 },
     },
 
     // =========================================================================
@@ -498,6 +496,7 @@ window.Waddle = window.Waddle || {};
         { x: 1140, y: 560, w: 280, h: 28, style: 'stone' }, // Checkpoint 2
 
         // Section 3: Sky Toboggan -> Right Tower -> Summit Peak!
+        { x: 1420, y: 710, w: 280, h: 610, style: 'stone' }, // Grounded base under Slope #2
         { x: 1890, y: 720, w: 390, h: 600, style: 'stone' },
         { x: 1810, y: 495, w: 200, h: 24, style: 'ice' },
         { x: 1960, y: 265, w: 320, h: 30, style: 'stone' }, // Final Summit (clear of Bounce Pad #2!)
