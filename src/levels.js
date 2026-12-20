@@ -89,11 +89,11 @@ window.Waddle = window.Waddle || {};
         { x: 110, y: 455, w: 130, h: 22, style: 'stone' },
         { x: 350, y: 380, w: 240, h: 22, style: 'ice' },
         // Tier 4: Final summit
-        { x: 740, y: 270, w: 320, h: 28, style: 'stone' },
+        { x: 785, y: 270, w: 305, h: 28, style: 'stone' },
       ],
       crumbles: [
         { x: 725, y: 675, w: 96, h: 20 },
-        { x: 625, y: 330, w: 92, h: 20 },
+        { x: 665, y: 330, w: 86, h: 20 },
       ],
       bouncers: [
         { x: 145, y: 439, w: 54, h: 16, power: -730 },
@@ -142,11 +142,11 @@ window.Waddle = window.Waddle || {};
         // Start cliff
         { x: 0, y: 640, w: 260, h: 100, style: 'stone' },
         // Mid cliff 1 (after crumble + toss gap)
-        { x: 640, y: 590, w: 250, h: 150, style: 'stone' },
+        { x: 640, y: 590, w: 230, h: 150, style: 'stone' },
         // Checkpoint plateau
-        { x: 1040, y: 520, w: 270, h: 220, style: 'ice' },
+        { x: 1050, y: 520, w: 235, h: 220, style: 'ice' },
         // High key shelf above checkpoint plateau
-        { x: 1090, y: 335, w: 170, h: 22, style: 'stone' },
+        { x: 1105, y: 335, w: 165, h: 22, style: 'stone' },
         // Right tower base
         { x: 1470, y: 520, w: 450, h: 220, style: 'stone' },
         // Summit goal deck
@@ -154,12 +154,12 @@ window.Waddle = window.Waddle || {};
       ],
       crumbles: [
         { x: 315, y: 615, w: 96, h: 20, shakeDur: 0.75 },
-        { x: 925, y: 555, w: 90, h: 20, shakeDur: 0.65 },
-        { x: 1345, y: 520, w: 92, h: 20, shakeDur: 0.65 },
+        { x: 925, y: 555, w: 76, h: 20, shakeDur: 0.65 },
+        { x: 1340, y: 520, w: 76, h: 20, shakeDur: 0.65 },
       ],
       bouncers: [
-        // Clear of the overhead key shelf (x: 1090..1260) so you bounce cleanly up to the Golden Fish!
-        { x: 1042, y: 504, w: 46, h: 16, power: -740 },
+        // Clear of the overhead key shelf (x: 1105..1270) so you bounce cleanly up to the Golden Fish!
+        { x: 1052, y: 504, w: 46, h: 16, power: -740 },
       ],
       buttons: [
         // Timed bridge back to start cliff (5.5s!)
@@ -220,11 +220,11 @@ window.Waddle = window.Waddle || {};
         { x: 1320, y: 720, w: 170, h: 22, style: 'stone' },
         { x: 1120, y: 540, w: 190, h: 22, style: 'ice' },
         { x: 1310, y: 380, w: 260, h: 26, style: 'stone' },
-        // Final summit bridge left
-        { x: 820, y: 270, w: 370, h: 28, style: 'stone' },
+        // Final summit bridge left (clean 44px+ gaps around crumble so it never acts as a bumper wall!)
+        { x: 780, y: 270, w: 370, h: 28, style: 'stone' },
       ],
       crumbles: [
-        { x: 1215, y: 330, w: 86, h: 20 },
+        { x: 1192, y: 330, w: 72, h: 20 },
       ],
       bouncers: [
         // Clear of the overhead shaft ledge (x: 1320..1490)
@@ -296,14 +296,14 @@ window.Waddle = window.Waddle || {};
         { x: 260, y: 470, w: 250, h: 26, style: 'stone' }, // Crate + Lift deck
         // High floating key island (lob/boost from 470 -> 295!)
         { x: 70, y: 315, w: 170, h: 24, style: 'ice' },
-        // Summit path
-        { x: 560, y: 285, w: 230, h: 24, style: 'ice' },
-        { x: 1060, y: 230, w: 340, h: 30, style: 'stone' }, // Goal Summit!
+        // Summit path (clean 50px+ gaps between ice, crumbles, and summit!)
+        { x: 560, y: 285, w: 215, h: 24, style: 'ice' },
+        { x: 1090, y: 230, w: 310, h: 30, style: 'stone' }, // Goal Summit!
       ],
       crumbles: [
         { x: 885, y: 1135, w: 94, h: 20, shakeDur: 0.7 },
-        { x: 840, y: 265, w: 88, h: 20, shakeDur: 0.65 },
-        { x: 950, y: 248, w: 88, h: 20, shakeDur: 0.65 },
+        { x: 830, y: 265, w: 78, h: 20, shakeDur: 0.65 },
+        { x: 960, y: 248, w: 78, h: 20, shakeDur: 0.65 },
       ],
       bouncers: [
         { x: 1795, y: 884, w: 58, h: 16, power: -780 },
@@ -428,15 +428,15 @@ window.Waddle = window.Waddle || {};
         // Crate & Lift Bowl (Checkpoint 2)
         { x: 1280, y: 640, w: 340, h: 320, style: 'stone' },
         // Final goal cliff
-        { x: 2050, y: 370, w: 210, h: 590, style: 'stone' },
+        { x: 2055, y: 370, w: 205, h: 590, style: 'stone' },
       ],
       slopes: [
         { x: 240, y: 300, w: 280, h: 160, dir: 'right', style: 'ice' },
         { x: 1040, y: 480, w: 240, h: 160, dir: 'right', style: 'ice' },
       ],
       crumbles: [
-        { x: 1765, y: 415, w: 92, h: 20, shakeDur: 0.7 },
-        { x: 1915, y: 390, w: 92, h: 20, shakeDur: 0.7 },
+        { x: 1780, y: 415, w: 82, h: 20, shakeDur: 0.7 },
+        { x: 1915, y: 390, w: 86, h: 20, shakeDur: 0.7 },
       ],
       bouncers: [],
       buttons: [
@@ -612,9 +612,9 @@ window.Waddle = window.Waddle || {};
       solids: [
         // Base floor
         { x: 0, y: 1160, w: 540, h: 100, style: 'stone' },
-        // Climbing tiers
-        { x: 460, y: 1030, w: 220, h: 24, style: 'ice' },
-        { x: 830, y: 920, w: 230, h: 24, style: 'stone' },
+        // Climbing tiers (50px+ gaps around crumble so slippery ice never gets bumper-walled!)
+        { x: 460, y: 1030, w: 205, h: 24, style: 'ice' },
+        { x: 840, y: 920, w: 220, h: 24, style: 'stone' },
         { x: 1080, y: 785, w: 240, h: 24, style: 'ice' },
         // Mid-tower checkpoint deck
         { x: 560, y: 680, w: 300, h: 26, style: 'stone' },
@@ -626,7 +626,7 @@ window.Waddle = window.Waddle || {};
         { x: 980, y: 255, w: 380, h: 30, style: 'stone' },
       ],
       crumbles: [
-        { x: 715, y: 975, w: 88, h: 20, shakeDur: 0.7 },
+        { x: 715, y: 975, w: 76, h: 20, shakeDur: 0.7 },
         { x: 840, y: 325, w: 94, h: 20, shakeDur: 0.7 },
       ],
       bouncers: [
