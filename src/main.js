@@ -215,6 +215,7 @@ window.Waddle = window.Waddle || {};
 
   net.onConnected = (mode) => {
     engine.debugFly = false;
+    renderer.focusPlayerId = mode === 'host' ? 0 : 1;
     startGame();
     if (mode === 'host') {
       engine.loadLevel(0);
@@ -224,6 +225,7 @@ window.Waddle = window.Waddle || {};
   };
 
   net.onDisconnected = () => {
+    renderer.focusPlayerId = -1;
     if (gameActive) {
       roomBadgeEl.textContent = 'Partner disconnected (Local fallback)';
     }
@@ -271,6 +273,7 @@ window.Waddle = window.Waddle || {};
   function showMenu() {
     gameActive = false;
     net.disconnect();
+    renderer.focusPlayerId = -1;
     menuOverlay.classList.remove('hidden');
     hudBar.classList.add('hidden');
     hintBar.classList.add('hidden');
@@ -281,6 +284,7 @@ window.Waddle = window.Waddle || {};
 
   document.getElementById('btn-play-local').addEventListener('click', () => {
     net.disconnect();
+    renderer.focusPlayerId = -1;
     engine.loadLevel(0);
     startGame();
   });

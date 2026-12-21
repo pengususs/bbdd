@@ -54,7 +54,8 @@ window.Waddle = window.Waddle || {};
     constructor(canvas) {
       this.canvas = canvas;
       this.ctx = canvas.getContext('2d');
-      this.cam = { x: 0, y: 0, zoom: 1, initialized: false };
+      this.cam = { x: 0, y: 0, zoom: 1, initialized: false, anchorX: [0, 0], anchorY: [0, 0] };
+      this.focusPlayerId = -1; // -1 = shared local camera, 0 = Online Dee, 1 = Online Doo
       this.lastLevelIndex = -1;
       this.stars = Array.from({ length: 55 }, () => ({
         x: Math.random() * W.VIEW_W,
@@ -84,22 +85,80 @@ window.Waddle = window.Waddle || {};
       const p1 = engine.players[1];
       if (!p0 || !p1) return;
 
-      const midX = (p0.x + p0.w / 2 + p1.x + p1.w / 2) * 0.5;
-      const midY = (p0.y + p0.h / 2 + p1.y + p1.h / 2) * 0.5;
+      const isNewLevel = !this.cam.initialized || this.lastLevelIndex !== engine.levelIndex;
+      if (isNewLevel) {
+        this.cam.anchorX = [p0.x + p0.w * 0.5, p1.x + p1.w * 0.5];
+        this.cam.anchorY = [p0.y + p0.h * 0.5, p1.y + p1.h * 0.5];
+      } else {
+        // Horizontal ±55px micro-deadzone (prevents screen jiggle when nudging on small ledges)
+        // + Vertical ground-snap deadzone (prevents jump-bobbing)
+        [p0, p1].forEach((p, idx) => {
+          const px = p.x + p.w * 0.5;
+          const dx = px - this.cam.anchorX[idx];
+          const deadX = engine.debugFly ? 0 : 55;
+          if (Math.abs(dx) > deadX) {
+            this.cam.anchorX[idx] += (dx - Math.sign(dx) * deadX) * 0.25;
+          }
 
-      // Keep a rock-steady 1.0x zoom during normal co-op movement & jumping.
-      // Only zoom out if the two penguins split far apart (beyond a wide deadzone).
+          const py = p.y + p.h * 0.5;
+          if (p.onGround || engine.debugFly) {
+            this.cam.anchorY[idx] += (py - this.cam.anchorY[idx]) * 0.14;
+          } else {
+            const dy = py - this.cam.anchorY[idx];
+            const deadY = 125;
+            if (Math.abs(dy) > deadY) {
+              this.cam.anchorY[idx] += (dy - Math.sign(dy) * deadY) * 0.16;
+            }
+          }
+        });
+      }
+
+      // ONLINE MODE: Independent 1.0x camera focused on YOUR penguin (zero partner-fall whiplash!)
+      if (this.focusPlayerId === 0 || this.focusPlayerId === 1) {
+        const targetZoom = 1;
+        const viewWorldW = W.VIEW_W / targetZoom;
+        const viewWorldH = W.VIEW_H / targetZoom;
+        const myX = this.cam.anchorX[this.focusPlayerId];
+        const myY = this.cam.anchorY[this.focusPlayerId];
+
+        const targetX =
+          engine.worldW <= viewWorldW
+            ? (engine.worldW - viewWorldW) * 0.5
+            : clamp(myX - viewWorldW * 0.5, 0, engine.worldW - viewWorldW);
+        const targetY =
+          engine.worldH <= viewWorldH
+            ? (engine.worldH - viewWorldH) * 0.5
+            : clamp(myY - viewWorldH * 0.54, 0, engine.worldH - viewWorldH);
+
+        if (isNewLevel) {
+          this.cam.zoom = 1;
+          this.cam.x = targetX;
+          this.cam.y = targetY;
+          this.cam.initialized = true;
+          this.lastLevelIndex = engine.levelIndex;
+        } else {
+          this.cam.zoom += (1 - this.cam.zoom) * 0.1;
+          this.cam.x += (targetX - this.cam.x) * 0.1;
+          this.cam.y += (targetY - this.cam.y) * 0.08;
+        }
+        return;
+      }
+
+      // LOCAL MODE: Shared camera with horizontal & vertical deadzones + smooth zoom deadband
+      const midX = (this.cam.anchorX[0] + this.cam.anchorX[1]) * 0.5;
+      const midY = (this.cam.anchorY[0] + this.cam.anchorY[1]) * 0.5;
+
       const distX = Math.abs(p0.x - p1.x);
-      const distY = Math.abs(p0.y - p1.y);
+      const distY = Math.abs(this.cam.anchorY[0] - this.cam.anchorY[1]);
       const padX = 280;
-      const padY = 210;
+      const padY = 230;
 
       const needZoomX = distX + padX > W.VIEW_W ? W.VIEW_W / (distX + padX) : 1;
       const needZoomY = distY + padY > W.VIEW_H ? W.VIEW_H / (distY + padY) : 1;
       const minZoom = Math.max(0.62, Math.min(W.VIEW_W / engine.worldW, W.VIEW_H / engine.worldH));
       const rawTargetZoom = clamp(Math.min(1, needZoomX, needZoomY), minZoom, 1);
 
-      if (!this.cam.initialized || this.lastLevelIndex !== engine.levelIndex) {
+      if (isNewLevel) {
         this.cam.zoom = rawTargetZoom;
         const viewWorldW = W.VIEW_W / this.cam.zoom;
         const viewWorldH = W.VIEW_H / this.cam.zoom;
@@ -110,19 +169,16 @@ window.Waddle = window.Waddle || {};
         this.cam.y =
           engine.worldH <= viewWorldH
             ? (engine.worldH - viewWorldH) * 0.5
-            : clamp(midY - viewWorldH * 0.52, 0, engine.worldH - viewWorldH);
+            : clamp(midY - viewWorldH * 0.54, 0, engine.worldH - viewWorldH);
         this.cam.initialized = true;
         this.lastLevelIndex = engine.levelIndex;
         return;
       }
 
-      // Hysteresis deadband: ignore tiny zoom fluctuations so the camera never pulses
       const zoomDiff = rawTargetZoom - this.cam.zoom;
       if (zoomDiff < -0.025) {
-        // Zooming out smoothly when players split far apart
         this.cam.zoom += zoomDiff * 0.045;
       } else if (zoomDiff > 0.06 || (rawTargetZoom === 1 && zoomDiff > 0.015)) {
-        // Zooming back in gently once players are clearly closer together
         this.cam.zoom += zoomDiff * 0.025;
       }
       if (Math.abs(1 - this.cam.zoom) < 0.005 && rawTargetZoom === 1) {
@@ -140,10 +196,10 @@ window.Waddle = window.Waddle || {};
       const targetY =
         engine.worldH <= viewWorldH
           ? (engine.worldH - viewWorldH) * 0.5
-          : clamp(midY - viewWorldH * 0.52, 0, engine.worldH - viewWorldH);
+          : clamp(midY - viewWorldH * 0.54, 0, engine.worldH - viewWorldH);
 
-      this.cam.x += (targetX - this.cam.x) * 0.075;
-      this.cam.y += (targetY - this.cam.y) * 0.075;
+      this.cam.x += (targetX - this.cam.x) * 0.08;
+      this.cam.y += (targetY - this.cam.y) * 0.065;
     }
 
     render(engine) {
@@ -261,6 +317,11 @@ window.Waddle = window.Waddle || {};
       if (engine.respawnFlash > 0) {
         ctx.fillStyle = `rgba(108, 199, 245, ${engine.respawnFlash * 0.6})`;
         ctx.fillRect(0, 0, W.VIEW_W, W.VIEW_H);
+      }
+
+      // Off-screen partner indicator arrow in Online Mode!
+      if (this.focusPlayerId === 0 || this.focusPlayerId === 1) {
+        this.drawPartnerIndicator(ctx, engine, 1 - this.focusPlayerId);
       }
 
       // Mini height / progress indicator on vertical levels
@@ -1467,6 +1528,53 @@ window.Waddle = window.Waddle || {};
       }
       ctx.fill();
       ctx.stroke();
+    }
+
+    drawPartnerIndicator(ctx, engine, partnerId) {
+      const partner = engine.players[partnerId];
+      if (!partner) return;
+      const sx = (partner.x + partner.w * 0.5 - this.cam.x) * this.cam.zoom;
+      const sy = (partner.y + partner.h * 0.5 - this.cam.y) * this.cam.zoom;
+      const margin = 28;
+      if (sx >= 16 && sx <= W.VIEW_W - 16 && sy >= 16 && sy <= W.VIEW_H - 16) return;
+
+      const style = W.PENGUINS[partnerId];
+      const ix = clamp(sx, margin, W.VIEW_W - margin);
+      const iy = clamp(sy, margin, W.VIEW_H - margin);
+      const angle = Math.atan2(sy - iy, sx - ix);
+
+      ctx.save();
+      ctx.translate(ix, iy);
+
+      // Directional pointer triangle
+      ctx.save();
+      ctx.rotate(angle);
+      ctx.fillStyle = style.badgeColor;
+      ctx.strokeStyle = PAL.stickerWhite;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(22, 0);
+      ctx.lineTo(11, -7);
+      ctx.lineTo(11, 7);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+
+      // Cute partner pill badge
+      roundRectPath(ctx, -18, -11, 36, 22, 11);
+      ctx.fillStyle = style.badgeColor;
+      ctx.fill();
+      ctx.strokeStyle = PAL.stickerWhite;
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+
+      ctx.fillStyle = '#FFFFFF';
+      ctx.font = '900 10px Nunito, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(style.label, 0, 0.5);
+      ctx.restore();
     }
 
     drawAltitudeBar(ctx, engine) {

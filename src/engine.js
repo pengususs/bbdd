@@ -1409,8 +1409,8 @@ window.Waddle = window.Waddle || {};
 
       for (const s of solids) {
         if (rectsOverlap(p, s)) {
-          // Ignore tiny floor-seam overlaps (e.g. stepping from a flat ridge onto an adjacent slope!)
-          if (p.y + p.h <= s.y + 10) continue;
+          // Only ignore tiny floor-seam overlaps when actively transitioning on/off a slope!
+          if (wasOnSlope && p.y + p.h <= s.y + 8) continue;
           if (p.vx > 0) p.x = s.x - p.w;
           else if (p.vx < 0) p.x = s.x + s.w;
           p.vx = 0;
@@ -1495,6 +1495,7 @@ window.Waddle = window.Waddle || {};
       }
 
       // --- VERTICAL ---
+      const prevTop = p.y;
       const prevBottom = p.y + p.h;
       const impactVy = p.vy;
       p.y += p.vy * dt;
@@ -1506,7 +1507,7 @@ window.Waddle = window.Waddle || {};
 
       for (const s of solids) {
         if (rectsOverlap(p, s)) {
-          if (p.vy >= 0) {
+          if (p.vy >= 0 && prevBottom <= s.y + 18) {
             p.y = s.y - p.h;
             if (!wasOnGround && impactVy > 180) {
               p.scaleX = 1.24;
@@ -1533,7 +1534,7 @@ window.Waddle = window.Waddle || {};
               s.crumbleRef.state = 'shaking';
               s.crumbleRef.timer = s.crumbleRef.shakeDur;
             }
-          } else if (p.vy < 0) {
+          } else if (p.vy < 0 && prevTop >= s.y + s.h - 18) {
             p.y = s.y + s.h;
             p.vy = 0;
           }
