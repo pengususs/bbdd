@@ -691,9 +691,16 @@ window.Waddle = window.Waddle || {};
         const p = this.players[i];
         if (!p.carrying) continue;
         if (p.carrying.type === 'player') {
-          const other = this.players[p.carrying.index];
+          const otherIdx = p.carrying.index;
+          const other = this.players[otherIdx];
           other.x = p.x + (p.w - other.w) * 0.5;
           other.y = p.y - other.h + 7;
+          // Prevent carried penguin from clipping into low overhead platforms
+          for (const s of playerSolids[otherIdx]) {
+            if (rectsOverlap(other, s) && s.y + s.h <= p.y + 12) {
+              other.y = Math.max(other.y, s.y + s.h);
+            }
+          }
           other.vx = p.vx;
           other.vy = p.vy;
           other.facing = p.facing;
@@ -703,6 +710,11 @@ window.Waddle = window.Waddle || {};
           const c = this.crates[p.carrying.index];
           c.x = p.x + (p.w - c.w) * 0.5;
           c.y = p.y - c.h + 5;
+          for (const s of baseSolids) {
+            if (rectsOverlap(c, s) && s.y + s.h <= p.y + 12) {
+              c.y = Math.max(c.y, s.y + s.h);
+            }
+          }
           c.vx = p.vx;
           c.vy = p.vy;
         }
@@ -1005,13 +1017,29 @@ window.Waddle = window.Waddle || {};
       p.scaleY = 1.18;
 
       if (carried.type === 'player') {
-        const other = this.players[carried.index];
+        const otherIdx = carried.index;
+        const other = this.players[otherIdx];
         const vel = this.getTossVelocity(p, isLob, false);
+        const solids = this.getSolidRects(otherIdx);
         other.carriedBy = -1;
         other.x = clamp(p.x + (p.w - other.w) * 0.5 + p.facing * 8, 0, this.worldW - other.w);
         other.y = p.y - other.h - 2;
         other.vx = vel.vx;
         other.vy = vel.vy;
+
+        // If tossing directly underneath a low platform, push cleanly below it & bonk instead of spawning inside it!
+        for (const s of solids) {
+          if (rectsOverlap(other, s)) {
+            if (s.y + s.h <= p.y + 16) {
+              other.y = s.y + s.h;
+              other.vy = Math.max(0, other.vy * -0.15);
+            } else {
+              other.x = p.x;
+              other.y = p.y;
+            }
+          }
+        }
+
         other.tossedTimer = 0.45;
         other.scaleX = 0.8;
         other.scaleY = 1.24;
@@ -1022,11 +1050,18 @@ window.Waddle = window.Waddle || {};
       } else if (carried.type === 'crate') {
         const c = this.crates[carried.index];
         const vel = this.getTossVelocity(p, isLob, true);
+        const solids = this.getSolidRects(-1);
         c.carriedBy = -1;
         c.x = clamp(p.x + (p.w - c.w) * 0.5 + p.facing * 8, 0, this.worldW - c.w);
         c.y = p.y - c.h - 2;
         c.vx = vel.vx;
         c.vy = vel.vy;
+        for (const s of solids) {
+          if (rectsOverlap(c, s) && s.y + s.h <= p.y + 16) {
+            c.y = s.y + s.h;
+            c.vy = 0;
+          }
+        }
         this.emitSound('toss');
       }
     }
