@@ -593,32 +593,20 @@ window.Waddle = window.Waddle || {};
       ctx.fill();
       ctx.stroke();
 
-      // Rotating seesaw plank
+      // Rotating seesaw plank (clean timber plank, no red zones or arrows)
       ctx.translate(sw.cx, sw.cy);
       ctx.rotate(sw.angle);
       roundRectPath(ctx, -sw.halfW, -sw.thickness / 2, sw.halfW * 2, sw.thickness, 8);
-      ctx.fillStyle = '#F2C078';
+      ctx.fillStyle = '#E8B87D';
       ctx.fill();
       ctx.strokeStyle = PAL.ink;
       ctx.lineWidth = 2.8;
       ctx.stroke();
 
-      // Catapult launch stripes + tiny upward chevrons on both ends
-      ctx.fillStyle = '#FF5E7E';
-      roundRectPath(ctx, -sw.halfW + 6, -sw.thickness / 2 + 2, 26, 6, 3);
+      // Subtle top wood highlight
+      ctx.fillStyle = 'rgba(255, 245, 224, 0.4)';
+      roundRectPath(ctx, -sw.halfW + 8, -sw.thickness / 2 + 2.5, sw.halfW * 2 - 16, 4, 2);
       ctx.fill();
-      roundRectPath(ctx, sw.halfW - 32, -sw.thickness / 2 + 2, 26, 6, 3);
-      ctx.fill();
-
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.75)';
-      ctx.lineWidth = 2;
-      [-sw.halfW + 19, sw.halfW - 19].forEach((ax) => {
-        ctx.beginPath();
-        ctx.moveTo(ax - 5, -sw.thickness / 2 - 5);
-        ctx.lineTo(ax, -sw.thickness / 2 - 10);
-        ctx.lineTo(ax + 5, -sw.thickness / 2 - 5);
-        ctx.stroke();
-      });
 
       // Center pivot bolt
       ctx.fillStyle = '#FFFFFF';
@@ -1198,20 +1186,19 @@ window.Waddle = window.Waddle || {};
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillText(p.emote, cx, by - 1);
-      } else if (p.carriedBy === -1) {
+      } else if (p.anchored && p.carriedBy === -1) {
         const tagY = p.y - 14;
-        const badgeText = p.anchored ? '⚓' : style.label;
-        roundRectPath(ctx, cx - 14, tagY - 7, 28, 14, 7);
-        ctx.fillStyle = p.anchored ? '#FFD15C' : style.badgeColor;
+        roundRectPath(ctx, cx - 12, tagY - 7, 24, 14, 7);
+        ctx.fillStyle = '#FFD15C';
         ctx.fill();
         ctx.strokeStyle = PAL.stickerWhite;
         ctx.lineWidth = 2;
         ctx.stroke();
-        ctx.fillStyle = p.anchored ? PAL.ink : '#FFFFFF';
+        ctx.fillStyle = PAL.ink;
         ctx.font = '900 9px Nunito, sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText(badgeText, cx, tagY + 0.5);
+        ctx.fillText('⚓', cx, tagY + 0.5);
       }
       ctx.restore();
     }

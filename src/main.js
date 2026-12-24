@@ -44,7 +44,7 @@ window.Waddle = window.Waddle || {};
       const btn = document.createElement('button');
       btn.className = 'level-pill' + (idx === engine.levelIndex ? ' active' : '');
       btn.textContent = String(lvl.id);
-      btn.title = `Level ${lvl.id}: ${lvl.name}`;
+      btn.title = `Level ${lvl.id}`;
       btn.addEventListener('click', () => requestLoadLevel(idx));
       levelPillsEl.appendChild(btn);
     });
@@ -53,7 +53,7 @@ window.Waddle = window.Waddle || {};
   function updateHUD() {
     const lvl = engine.level;
     if (!lvl) return;
-    levelTitleEl.textContent = `Level ${lvl.id}: ${lvl.name}`;
+    levelTitleEl.textContent = `Level ${lvl.id}`;
     hintTextEl.textContent = lvl.hint;
     Array.from(levelPillsEl.children).forEach((el, idx) => {
       el.classList.toggle('active', idx === engine.levelIndex);

@@ -1,7 +1,7 @@
 window.Waddle = window.Waddle || {};
 
 (function (W) {
-  const ROOM_PREFIX = 'waddle-toss-room-';
+  const ROOM_PREFIX = 'deedoo-room-';
 
   function generateCode() {
     const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';

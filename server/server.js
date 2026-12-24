@@ -104,5 +104,5 @@ wss.on('connection', (ws) => {
 });
 
 server.listen(PORT, () => {
-  console.log(`Dee and Doo server running at http://localhost:${PORT}`);
+  console.log(`DeeDoo server running at http://localhost:${PORT}`);
 });

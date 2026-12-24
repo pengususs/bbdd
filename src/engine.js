@@ -1345,6 +1345,7 @@ window.Waddle = window.Waddle || {};
         }
       } else if (moveDir !== 0) {
         const prevSpeed = Math.abs(p.vx);
+        const sameDir = p.vx !== 0 && Math.sign(p.vx) === moveDir;
         const accel = p.onGround
           ? p.onIce
             ? P.ICE_ACCEL
@@ -1353,10 +1354,16 @@ window.Waddle = window.Waddle || {};
           ? P.AIR_ACCEL * 0.45
           : P.AIR_ACCEL;
         p.facing = moveDir;
-        p.vx += moveDir * accel * dt;
-        // Never accelerate past maxSpd on your own; in mid-air only preserve existing higher speed (e.g. slope launch or toss)
-        const cap = !p.onGround ? Math.max(maxSpd, prevSpeed) : maxSpd;
-        p.vx = clamp(p.vx, -cap, cap);
+        if (sameDir && prevSpeed > maxSpd) {
+          // Carry excess slope/slide momentum smoothly into your jump instead of hard-clamping!
+          const decay = !p.onGround ? 0 : p.onIce || p.onSlope ? 140 : 340;
+          const nextSpeed = Math.max(maxSpd, prevSpeed - decay * dt);
+          p.vx = moveDir * nextSpeed;
+        } else {
+          p.vx += moveDir * accel * dt;
+          const cap = !p.onGround ? Math.max(maxSpd, prevSpeed) : maxSpd;
+          p.vx = clamp(p.vx, -cap, cap);
+        }
         if (p.onGround) p.waddlePhase += dt * 13;
       } else {
         const fric = p.onGround
